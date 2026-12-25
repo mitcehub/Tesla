@@ -28,26 +28,28 @@
       （每个仓库内均含 README-整理.md）
 ```
 
-共 **10 个独立克隆**，分属 2 个作者文件夹，全部为 Tesla 车机相关，均通过 `git clone` 保留提交历史。目录层级与 GitHub 的 `<OWNER>/<REPO>` 一一对应，便于识别来源和批量同步。
+共 **10 个收藏项目**，分属 2 个作者文件夹，全部为 Tesla 车机相关。目录层级与 GitHub 的 `<OWNER>/<REPO>` 一一对应；本仓库以**完整源码快照**方式归档，每个项目旁保留整理索引，表内「仓库」列链接指向原始项目。
 
 ---
 
-## 1. 汇总表
+## 1. 汇总表（仓库名可点击跳转至原始项目）
 
-| 作者 | 仓库 | 本地路径 | 主题 | 语言 | 受跟踪文件 | 许可 | 最近提交 |
+| 作者 | 原始仓库（点击跳转） | 本地路径 | 主题 | 语言 | 受跟踪文件 | 许可 | 归档时提交 |
 |---|---|---|---|---|---|---|---|
-| ytwddtt | `Tesla-drug-private` | `ytwddtt/Tesla-drug-private/` | FSD 配置拦截环境（含自加附件 `FSD 下发参数总表.docx`） | Python | 40 + 1 本地附件 | MIT | `5495479` 2026-11-21 |
-| ZZctines | `carplay-qca-tesla` | `ZZctines/carplay-qca-tesla/` | CarPlay v8.1 QCA 实车完整包（无 TCU / BTQC6595） | Rust | 32 | GPL-3.0 | `39eb063` 2026-12-24 |
-| ZZctines | `lane-smooth-tesla` | `ZZctines/lane-smooth-tesla/` | 车道平滑 + SR 显示增强（`libApVizGodot`） | C | 14 | 未标注 | `fec9fe3` 2026-12-25 |
-| ZZctines | `tesla-infoz-fsd-control` | `ZZctines/tesla-infoz-fsd-control/` | 放开 FSD 控制权（GUI + VAPI 各 12 处，共 24 处） | 补丁脚本 | 2 | 未标注 | `a95fd29` 2026-12-25 |
-| ZZctines | `tesla-infoz-drive-modes-tlssc` | `ZZctines/tesla-infoz-drive-modes-tlssc/` | 加速模式 / 牵引力滑块 / TLSSC / 自动换挡 / AP 限速 / USS 十区 | 补丁脚本 | 2 | 未标注 | `11083f5` 2026-12-25 |
-| ZZctines | `tesla-infoz-theater-video` | `ZZctines/tesla-infoz-theater-video/` | 剧场 / 全档视频 / 全屏按钮 / Boombox | 补丁脚本 | 2 | 未标注 | `0ead1e7` 2026-12-25 |
-| ZZctines | `tesla-infoz-vent-intro` | `ZZctines/tesla-infoz-vent-intro/` | 副驾出风关闭 / 欢迎动画 | 补丁脚本 | 2 | 未标注 | `249a3a2` 2026-12-25 |
-| ZZctines | `tesla-infoz-smart-summon-utils` | `ZZctines/tesla-infoz-smart-summon-utils/` | 智能召唤 1000m 距离限值 / 配置变化不自动重启 | 补丁脚本 | 2 | 未标注 | `40d2ff1` 2026-12-25 |
-| ZZctines | `tesla-infoz-ota-hide` | `ZZctines/tesla-infoz-ota-hide/` | 关闭 OTA 安装门控 / 屏蔽更新弹窗与图标 | 补丁脚本 | 2 | 未标注 | `15231cc` 2026-12-25 |
-| ZZctines | `tesla-infoz-no-elon-odin` | `ZZctines/tesla-infoz-no-elon-odin/` | 禁用 17 个后台服务 / 封堵 odin 远程执行面 | 补丁脚本 | 2 | 未标注 | `349332d` 2026-12-25 |
+| ytwddtt | [`Tesla-drug-private`](https://github.com/ytwddtt/Tesla-drug-private) | `ytwddtt/Tesla-drug-private/` | FSD 配置拦截环境（含自加附件 `FSD 下发参数总表.docx`） | Python | 40 + 1 本地附件 | MIT | `5495479` 2026-11-21 |
+| ZZctines | [`carplay-qca-tesla`](https://github.com/ZZctines/carplay-qca-tesla) | `ZZctines/carplay-qca-tesla/` | CarPlay v8.1 QCA 实车完整包（无 TCU / BTQC6595） | Rust | 32 | GPL-3.0 | `39eb063` 2026-12-24 |
+| ZZctines | [`lane-smooth-tesla`](https://github.com/ZZctines/lane-smooth-tesla) | `ZZctines/lane-smooth-tesla/` | 车道平滑 + SR 显示增强（`libApVizGodot`） | C | 14 | 未标注 | `fec9fe3` 2026-12-25 |
+| ZZctines | [`tesla-infoz-fsd-control`](https://github.com/ZZctines/tesla-infoz-fsd-control) | `ZZctines/tesla-infoz-fsd-control/` | 放开 FSD 控制权（GUI + VAPI 各 12 处，共 24 处） | 补丁脚本 | 2 | 未标注 | `a95fd29` 2026-12-25 |
+| ZZctines | [`tesla-infoz-drive-modes-tlssc`](https://github.com/ZZctines/tesla-infoz-drive-modes-tlssc) | `ZZctines/tesla-infoz-drive-modes-tlssc/` | 加速模式 / 牵引力滑块 / TLSSC / 自动换挡 / AP 限速 / USS 十区 | 补丁脚本 | 2 | 未标注 | `11083f5` 2026-12-25 |
+| ZZctines | [`tesla-infoz-theater-video`](https://github.com/ZZctines/tesla-infoz-theater-video) | `ZZctines/tesla-infoz-theater-video/` | 剧场 / 全档视频 / 全屏按钮 / Boombox | 补丁脚本 | 2 | 未标注 | `0ead1e7` 2026-12-25 |
+| ZZctines | [`tesla-infoz-vent-intro`](https://github.com/ZZctines/tesla-infoz-vent-intro) | `ZZctines/tesla-infoz-vent-intro/` | 副驾出风关闭 / 欢迎动画 | 补丁脚本 | 2 | 未标注 | `249a3a2` 2026-12-25 |
+| ZZctines | [`tesla-infoz-smart-summon-utils`](https://github.com/ZZctines/tesla-infoz-smart-summon-utils) | `ZZctines/tesla-infoz-smart-summon-utils/` | 智能召唤 1000m 距离限值 / 配置变化不自动重启 | 补丁脚本 | 2 | 未标注 | `40d2ff1` 2026-12-25 |
+| ZZctines | [`tesla-infoz-ota-hide`](https://github.com/ZZctines/tesla-infoz-ota-hide) | `ZZctines/tesla-infoz-ota-hide/` | 关闭 OTA 安装门控 / 屏蔽更新弹窗与图标 | 补丁脚本 | 2 | 未标注 | `15231cc` 2026-12-25 |
+| ZZctines | [`tesla-infoz-no-elon-odin`](https://github.com/ZZctines/tesla-infoz-no-elon-odin) | `ZZctines/tesla-infoz-no-elon-odin/` | 禁用 17 个后台服务 / 封堵 odin 远程执行面 | 补丁脚本 | 2 | 未标注 | `349332d` 2026-12-25 |
 
-> 每个仓库内另有本地新增的 `README-整理.md`，上述文件数仅统计仓库受跟踪文件。
+> 每个仓库内另有本地新增的 `README-整理.md`，上述文件数仅统计归档时项目的受跟踪文件。
+>
+> **为什么采用全量源码快照（而非 Submodule）**：Submodule 只保存指向原仓库的指针，原作者删库或转私有后子目录即失效。本仓库把全部源码直接归档，即使上游消失也能完整取得；表内链接与「归档时提交」用于追溯来源与比对版本。原仓库有更新时，可在本地对应克隆 `git pull --ff-only` 后刷新本集合仓库中该子目录并推送。
 
 ---
 
