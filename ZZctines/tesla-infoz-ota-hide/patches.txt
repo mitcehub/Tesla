@@ -1,0 +1,36 @@
+# 变量（先执行）
+export PATH=/bin:/usr/bin:/sbin:/usr/sbin:/usr/local/bin
+G=/usr/tesla/UI/lib/libQtCarGUI.so.1.0.0
+CG=/var/car-menu/libGUI.patch
+# 副本不存在先复制（原厂基线校验：87861240 字节）
+[ -f $CG ] || { cp -f $G $CG && chmod 644 $CG; }
+
+# 12  关闭 OTA（canUpdate 返回 0 = 拒绝，唯一门控点）
+  # 作用: 关闭 OTA 安装门控（canUpdate 返回 0 拒绝）
+  # 逻辑: 函数入口 xor eax,eax; ret；校验点唯一，kickOffInstall 不改
+  # 函数: SoftwareInstallPopup::canUpdate()
+#   ※ 仅此一处。kickOffInstall(44658112) 不要改：它只是弹窗创建 + 触发方式(true/false)
+#     的汇合点，不是安装门控。canUpdate 在 verifyAbleToUpdate 的两次调用里都会把住，
+#     已足够挡住倒计时与 gostaged。
+od -An -tx1 -j 40052272 -N 4 $CG | tr -d ' \n'; echo    # 41564155
+printf '\x31\xc0\xc3\x90' | dd of=$CG bs=1 seek=40052272 conv=notrunc
+od -An -tx1 -j 40052272 -N 4 $CG | tr -d ' \n'; echo    # 31c0c390
+
+# 若此前按旧版打过 kickOffInstall，可先回退（恢复原字节）：
+# printf '\x41\x57\x41\x56' | dd of=$CG bs=1 seek=44658112 conv=notrunc
+
+# 5  屏蔽更新弹窗与图标 3 处
+  # 作用: 更新弹窗与状态栏图标不再出现
+  # 逻辑: 三处状态表达式强制 0 或直接 ret
+  # 函数: ScheduleStatusBarItem::updateAvailableChanged / SoftwareUpdateStatusItem::updateIcon / SoftwareUpdateManager::gearChanged
+od -An -tx1 -j 40704503 -N 3 $CG | tr -d ' \n'; echo    # 0f95c2
+printf '\x31\xd2\x90' | dd of=$CG bs=1 seek=40704503 conv=notrunc
+od -An -tx1 -j 40704503 -N 3 $CG | tr -d ' \n'; echo    # 31d290
+
+od -An -tx1 -j 55252345 -N 4 $CG | tr -d ' \n'; echo    # 400f9fc6
+printf '\x31\xf6\x90\x90' | dd of=$CG bs=1 seek=55252345 conv=notrunc
+od -An -tx1 -j 55252345 -N 4 $CG | tr -d ' \n'; echo    # 31f69090
+
+od -An -tx1 -j 44677392 -N 4 $CG | tr -d ' \n'; echo    # 41554154
+printf '\xc3\x90\x90\x90' | dd of=$CG bs=1 seek=44677392 conv=notrunc
+od -An -tx1 -j 44677392 -N 4 $CG | tr -d ' \n'; echo    # c3909090

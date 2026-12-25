@@ -1,0 +1,84 @@
+# 变量（先执行）
+export PATH=/bin:/usr/bin:/sbin:/usr/sbin:/usr/local/bin
+G=/usr/tesla/UI/lib/libQtCarGUI.so.1.0.0
+CG=/var/car-menu/libGUI.patch
+# 副本不存在先复制（原厂基线校验：87861240 字节）
+[ -f $CG ] || { cp -f $G $CG && chmod 644 $CG; }
+
+# 2  TheaterManager::theaterAllowed(int) 恒 true ; VideoManager::allowVideoPlaybackInAllGears() 恒 true
+  # 作用: 剧场应用可点 + 全档位可播视频
+  # 逻辑: 两函数体各改 mov al,1/ret 恒真 —— 剧场可点、全档可播
+  # 函数: TheaterManager::theaterAllowed(int) / VideoManager::allowVideoPlaybackInAllGears()
+od -An -tx1 -j 47288112 -N 14 $CG | tr -d ' \n'; echo   # 415455534883ec2064488b2c2528
+printf '\xb0\x01\xc3\x90\x90\x90\x90\x90\x90\x90\x90\x90\x90\x90' | dd of=$CG bs=1 seek=47288112 conv=notrunc
+od -An -tx1 -j 47288112 -N 14 $CG | tr -d ' \n'; echo   # b001c39090909090909090909090
+
+od -An -tx1 -j 53530928 -N 6 $CG | tr -d ' \n'; echo    # 4156534883ec
+printf '\xb8\x01\x00\x00\x00\xc3' | dd of=$CG bs=1 seek=53530928 conv=notrunc
+od -An -tx1 -j 53530928 -N 6 $CG | tr -d ' \n'; echo    # b801000000c3
+
+# 38  剧场左上角全屏/还原按钮：放开挡内全屏许可（2026-12-23 新增，原单独文档并入本节）
+  # 作用: 挡位内（D/R/N）也允许剧场应用进全屏，左上角出现全屏/还原按钮；
+  #       只放「挡内全屏许可」这一道门，其余限制（双闪 hazards / 电话 inCall /
+  #       语音 / 紧急呼叫取消 / 供电与窗口恢复）保持原样
+  # 对象: /usr/tesla/UI/lib/libQtCarGUI.so.1.0.0
+  # 副本: G=/usr/tesla/UI/lib/libQtCarGUI.so.1.0.0 ; CG=/var/car-menu/libGUI.patch
+  #       （若副本还不存在先 cp -f $G $CG && chmod 644 $CG，再叠加本项与其它 GUI 项）
+  # 函数: VehicleUtils::fullscreenAppsInGearAllowed()  VA 0x03CE6380 / FILE 0x03CE5380
+  # 逻辑: 入口改 6 字节 mov al,1; ret; nop×3 → 恒真
+od -An -tx1 -j 63853440 -N 16 $CG | tr -d ' \n'; echo   # 4156534883ec28...（原入口）
+printf '\xb0\x01\xc3\x90\x90\x90' | dd of=$CG bs=1 seek=63853440 conv=notrunc
+od -An -tx1 -j 63853440 -N 16 $CG | tr -d ' \n'; echo   # b001c390909090...
+# 回退（原 6 字节）：printf '\x41\x56\x53\x48\x83\xec\x28' | dd of=$CG bs=1 seek=63853440 conv=notrunc
+# 生效/回退挂载（改的是副本，原库只用 bind 挂）：
+#   umount -l $G 2>/dev/null
+#   mount --bind $CG $G
+#   mount -o remount,bind,exec,nosuid,nodev $G 2>/dev/null || true
+#   sv restart qtcar ; sleep 6 ; sv status qtcar
+# 验证：od -An -tx1 -j 63853440 -N 16 $G | tr -d ' \n'  期望 b001c390909090
+#       P=$(pidof QtCar); R=$(awk '$NF ~ /libQtCarGUI/ {print $1; exit}' /proc/$P/maps)
+#       sha256sum $CG /proc/$P/map_files/$R   （两者一致）
+# 行为点：updateAvailability() 0x4213E80 现在只受 双闪 VAPI_hazards / inCall /
+#       语音 / 紧急呼叫取消 / 供电与窗口恢复 约束；fullScreenRequested() 0x421AD80
+#       点击时会再查一次许可，现在也过。临时回退：umount -l $G ; sv restart qtcar。
+# 注意：改完要 sv restart qtcar 生效（QtCar 进程加载的是 $CG 副本）。
+
+# 4  个性喇叭 Boombox 9 处
+  # 作用: Boombox 去掉挡位/通话限制（5 处立即数 1、2 处恒 0、1 处跳转、1 处改调 boomboxAllowed()）
+  # 逻辑: 调用点改成立即数 1（或恒 0 / 改跳转）
+  # 函数: ExternalSpeakerSettings::updateButtonStates / updateButtonAvailabilty / 扩音器回调
+od -An -tx1 -j 48202226 -N 5 $CG | tr -d ' \n'; echo    # e879e655ff
+printf '\xb8\x01\x00\x00\x00' | dd of=$CG bs=1 seek=48202226 conv=notrunc
+od -An -tx1 -j 48202226 -N 5 $CG | tr -d ' \n'; echo    # b801000000
+
+od -An -tx1 -j 48202363 -N 5 $CG | tr -d ' \n'; echo    # e8f0e555ff
+printf '\xb8\x01\x00\x00\x00' | dd of=$CG bs=1 seek=48202363 conv=notrunc
+od -An -tx1 -j 48202363 -N 5 $CG | tr -d ' \n'; echo    # b801000000
+
+od -An -tx1 -j 48202385 -N 5 $CG | tr -d ' \n'; echo    # e8dae555ff
+printf '\xb8\x01\x00\x00\x00' | dd of=$CG bs=1 seek=48202385 conv=notrunc
+od -An -tx1 -j 48202385 -N 5 $CG | tr -d ' \n'; echo    # b801000000
+
+od -An -tx1 -j 48202661 -N 5 $CG | tr -d ' \n'; echo    # e8c6e455ff
+printf '\xb8\x01\x00\x00\x00' | dd of=$CG bs=1 seek=48202661 conv=notrunc
+od -An -tx1 -j 48202661 -N 5 $CG | tr -d ' \n'; echo    # b801000000
+
+od -An -tx1 -j 48203656 -N 5 $CG | tr -d ' \n'; echo    # e8e3e055ff
+printf '\xb8\x01\x00\x00\x00' | dd of=$CG bs=1 seek=48203656 conv=notrunc
+od -An -tx1 -j 48203656 -N 5 $CG | tr -d ' \n'; echo    # b801000000
+
+od -An -tx1 -j 48057770 -N 5 $CG | tr -d ' \n'; echo    # e8a11a58ff
+printf '\x31\xc0\x90\x90\x90' | dd of=$CG bs=1 seek=48057770 conv=notrunc
+od -An -tx1 -j 48057770 -N 5 $CG | tr -d ' \n'; echo    # 31c0909090
+
+od -An -tx1 -j 48058333 -N 5 $CG | tr -d ' \n'; echo    # e86e1858ff
+printf '\x31\xc0\x90\x90\x90' | dd of=$CG bs=1 seek=48058333 conv=notrunc
+od -An -tx1 -j 48058333 -N 5 $CG | tr -d ' \n'; echo    # 31c0909090
+
+od -An -tx1 -j 48058341 -N 2 $CG | tr -d ' \n'; echo    # 7504
+printf '\xeb\x59' | dd of=$CG bs=1 seek=48058341 conv=notrunc
+od -An -tx1 -j 48058341 -N 2 $CG | tr -d ' \n'; echo    # eb59
+
+od -An -tx1 -j 48203909 -N 5 $CG | tr -d ' \n'; echo    # e8e6f155ff
+printf '\xe8\xc6\xf1\x55\xff' | dd of=$CG bs=1 seek=48203909 conv=notrunc
+od -An -tx1 -j 48203909 -N 5 $CG | tr -d ' \n'; echo    # e8c6f155ff

@@ -1,0 +1,53 @@
+# 变量（先执行）
+NE_STUB=/var/lib/mcu-root-utils/no_elon/disabled.run
+SV="hermes-teleforce service-shell screenshare hermes-grablogs hermes-eventlogs hermes-historylogs hermes-livestream hermes-dynamic-triggers data-upload-manager canlogs urgent-canlogs gtw-logger drmlognotify paniclognotify crashlognotify shell-history-monitor bwlogger"
+W=/var/car-menu/odin
+L1=/opt/odin/odin_bundle/odin_bundle/networks/Common/lib/ICE_INFO_EXECUTE-SCRIPT.py
+L2=/opt/odin/odin_bundle/odin_bundle/networks/Common/lib/ICE_INFO_SV-COMMAND.py
+L3=/opt/odin/odin_bundle/odin_bundle/networks/Gen3/lib/CID_EXEC.py
+C1=$W/ICE_INFO_EXECUTE-SCRIPT.py
+C2=$W/ICE_INFO_SV-COMMAND.py
+C3=$W/CID_EXEC.py
+
+# 37  17 个服务 stub（no-elon）
+  # 作用: 禁用 17 个后台/日志/直播类服务（替换 run 脚本为 sleep 桩），减少后台噪声与上传
+  # 函数: /etc/sv/<服务>/run（非二进制，桩脚本）
+  # 逻辑: 把 run 脚本 bind 成 #!/bin/sh 的 no_elon stub（echo 提示 + sleep 2147483647）
+# 服务名单: $SV（共 17 个）
+
+mkdir -p /var/lib/mcu-root-utils/no_elon
+printf '#!/bin/sh\n#__no_elon_stub__\nexec 2>&1\necho "no_elon: this service is disabled"\nexec /bin/sleep 2147483647\n' > $NE_STUB
+chmod 755 $NE_STUB
+
+for s in $SV; do
+  [ -f /etc/sv/$s/run ] && ( grep -q '#__no_elon_stub__' /etc/sv/$s/run \
+    || { mount --bind $NE_STUB /etc/sv/$s/run; mount -o remount,bind,exec /etc/sv/$s/run; } )
+done
+for s in $SV; do sv restart $s; done
+grep -l '#__no_elon_stub__' /etc/sv/*/run | wc -l    # 期望 17
+
+
+ 3.6  非二进制：odin 远程执行面
+--------------------------------
+
+# 37b  odin 三个网络文件 connection 改名
+  # 作用: 禁用/削弱 odin 远程执行面（三个脚本的 connection 参数改名为 X 后缀，原引用失效）
+  # 函数: ICE_INFO_EXECUTE-SCRIPT.py / ICE_INFO_SV-COMMAND.py / CID_EXEC.py（非二进制）
+  # 逻辑: sed 把 inputScript.value / inputAction.value / path.value 改成带 X 后缀的变量名
+
+mkdir -p $W
+cp -f $L1 $C1 && chmod 644 $C1
+cp -f $L2 $C2 && chmod 644 $C2
+cp -f $L3 $C3 && chmod 644 $C3
+
+sed -i "s/inputScript\.value/inputScriptX.value/" $C1
+sed -i "s/inputAction\.value/inputActionX.value/" $C2
+sed -i "s/path\.value/pathX.value/" $C3
+
+grep -c inputScriptX.value $C1    # 1
+grep -c inputActionX.value $C2    # 1
+grep -c pathX.value        $C3    # 1
+
+mount --bind $C1 $L1
+mount --bind $C2 $L2
+mount --bind $C3 $L3

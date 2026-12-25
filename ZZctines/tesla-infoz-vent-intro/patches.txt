@@ -1,0 +1,22 @@
+# 变量（先执行）
+export PATH=/bin:/usr/bin:/sbin:/usr/sbin:/usr/local/bin
+G=/usr/tesla/UI/lib/libQtCarGUI.so.1.0.0
+CG=/var/car-menu/libGUI.patch
+# 副本不存在先复制（原厂基线校验：87861240 字节）
+[ -f $CG ] || { cp -f $G $CG && chmod 644 $CG; }
+
+# 3  VehicleUtils::supportsVentShutoff() 恒 true
+  # 作用: 副驾出风关闭能力恒有（supportsVentShutoff() 恒 true）
+  # 逻辑: 函数体改 mov al,1; ret —— 恒 true
+  # 函数: VehicleUtils::supportsVentShutoff()
+od -An -tx1 -j 63942000 -N 5 $CG | tr -d ' \n'; echo    # e9ab8360fe
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CG bs=1 seek=63942000 conv=notrunc
+od -An -tx1 -j 63942000 -N 5 $CG | tr -d ' \n'; echo    # b001c39090
+
+# 13  欢迎动画 supportsVehicleIntro 恒 true
+  # 作用: 欢迎动画恒可播
+  # 函数: VehicleUtils::supportsVehicleIntro()
+  # 逻辑: 函数体 ret 1 —— 欢迎动画恒可播
+od -An -tx1 -j 63839056 -N 4 $CG | tr -d ' \n'; echo    # 55534883
+printf '\xb0\x01\xc3\x90' | dd of=$CG bs=1 seek=63839056 conv=notrunc
+od -An -tx1 -j 63839056 -N 4 $CG | tr -d ' \n'; echo    # b001c390

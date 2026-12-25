@@ -1,0 +1,153 @@
+# 变量（先执行）
+export PATH=/bin:/usr/bin:/sbin:/usr/sbin:/usr/local/bin
+G=/usr/tesla/UI/lib/libQtCarGUI.so.1.0.0
+CG=/var/car-menu/libGUI.patch
+V=/usr/tesla/UI/lib/libQtCarVAPI.so.1.0.0
+CV=/var/car-menu/libVAPI.patch
+# 副本不存在先复制（原厂基线校验：GUI 87861240 字节 / VAPI 14614200 字节）
+[ -f $CG ] || { cp -f $G $CG && chmod 644 $CG; }
+[ -f $CV ] || { cp -f $V $CV && chmod 644 $CV; }
+
+# 1  VehicleUtils::hasFSDControl() —— FSD 控制权
+  # 作用: VehicleUtils::hasFSDControl() 恒 true（FSD 能力放开）
+  # 函数: VehicleUtils::hasFSDControl()
+  # 逻辑: 函数入口改 mov al,1 ; ret ; nop*2（恒 true）
+od -An -tx1 -j 63995552 -N 8 $CG | tr -d ' \n'; echo    # 4157415641554154...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CG bs=1 seek=63995552 conv=notrunc
+od -An -tx1 -j 63995552 -N 8 $CG | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+od -An -tx1 -j 7693984 -N 8 $CV | tr -d ' \n'; echo    # 4157415641554154...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CV bs=1 seek=7693984 conv=notrunc
+od -An -tx1 -j 7693984 -N 8 $CV | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+# 2  VehicleUtils::isCarLocalizedToFsdApprovedRegion() —— FSD 批准区域
+  # 作用: VehicleUtils::isCarLocalizedToFsdApprovedRegion() 恒 true（FSD 能力放开）
+  # 函数: VehicleUtils::isCarLocalizedToFsdApprovedRegion()
+  # 逻辑: 函数入口改 mov al,1 ; ret ; nop*2（恒 true）
+od -An -tx1 -j 63981584 -N 8 $CG | tr -d ' \n'; echo    # 4155415455534883...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CG bs=1 seek=63981584 conv=notrunc
+od -An -tx1 -j 63981584 -N 8 $CG | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+od -An -tx1 -j 7680016 -N 8 $CV | tr -d ' \n'; echo    # 4155415455534883...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CV bs=1 seek=7680016 conv=notrunc
+od -An -tx1 -j 7680016 -N 8 $CV | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+# 3  VehicleUtils::hasFsdApp() —— FSD 应用
+  # 作用: VehicleUtils::hasFsdApp() 恒 true（FSD 能力放开）
+  # 函数: VehicleUtils::hasFsdApp()
+  # 逻辑: 函数入口改 mov al,1 ; ret ; nop*2（恒 true）
+od -An -tx1 -j 63857824 -N 8 $CG | tr -d ' \n'; echo    # 415455534883ec20...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CG bs=1 seek=63857824 conv=notrunc
+od -An -tx1 -j 63857824 -N 8 $CG | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+od -An -tx1 -j 7556256 -N 8 $CV | tr -d ' \n'; echo    # 415455534883ec20...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CV bs=1 seek=7556256 conv=notrunc
+od -An -tx1 -j 7556256 -N 8 $CV | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+# 4  VehicleUtils::allowFSDControl() —— 允许 FSD 控制
+  # 作用: VehicleUtils::allowFSDControl() 恒 true（FSD 能力放开）
+  # 函数: VehicleUtils::allowFSDControl()
+  # 逻辑: 函数入口改 mov al,1 ; ret ; nop*2（恒 true）
+od -An -tx1 -j 64005184 -N 8 $CG | tr -d ' \n'; echo    # 4883ec08e887436b...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CG bs=1 seek=64005184 conv=notrunc
+od -An -tx1 -j 64005184 -N 8 $CG | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+od -An -tx1 -j 7703616 -N 8 $CV | tr -d ' \n'; echo    # 4883ec08e837e5e5...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CV bs=1 seek=7703616 conv=notrunc
+od -An -tx1 -j 7703616 -N 8 $CV | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+# 5  VehicleUtils::allowAutoEnableFsd() —— 允许自动启用 FSD
+  # 作用: VehicleUtils::allowAutoEnableFsd() 恒 true（FSD 能力放开）
+  # 函数: VehicleUtils::allowAutoEnableFsd()
+  # 逻辑: 函数入口改 mov al,1 ; ret ; nop*2（恒 true）
+od -An -tx1 -j 63860672 -N 8 $CG | tr -d ' \n'; echo    # 415455534883ec20...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CG bs=1 seek=63860672 conv=notrunc
+od -An -tx1 -j 63860672 -N 8 $CG | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+od -An -tx1 -j 7559104 -N 8 $CV | tr -d ' \n'; echo    # 415455534883ec20...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CV bs=1 seek=7559104 conv=notrunc
+od -An -tx1 -j 7559104 -N 8 $CV | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+# 6  VehicleUtils::hasStartFsdFromPark() —— 驻车启动 FSD
+  # 作用: VehicleUtils::hasStartFsdFromPark() 恒 true（FSD 能力放开）
+  # 函数: VehicleUtils::hasStartFsdFromPark()
+  # 逻辑: 函数入口改 mov al,1 ; ret ; nop*2（恒 true）
+od -An -tx1 -j 64004080 -N 8 $CG | tr -d ' \n'; echo    # 415455534883ec20...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CG bs=1 seek=64004080 conv=notrunc
+od -An -tx1 -j 64004080 -N 8 $CG | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+od -An -tx1 -j 7702512 -N 8 $CV | tr -d ' \n'; echo    # 415455534883ec20...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CV bs=1 seek=7702512 conv=notrunc
+od -An -tx1 -j 7702512 -N 8 $CV | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+# 7  VehicleUtils::startFsdFromFsdPanelEnabled() —— FSD 面板启动
+  # 作用: VehicleUtils::startFsdFromFsdPanelEnabled() 恒 true（FSD 能力放开）
+  # 函数: VehicleUtils::startFsdFromFsdPanelEnabled()
+  # 逻辑: 函数入口改 mov al,1 ; ret ; nop*2（恒 true）
+od -An -tx1 -j 64004512 -N 8 $CG | tr -d ' \n'; echo    # 415455534883ec20...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CG bs=1 seek=64004512 conv=notrunc
+od -An -tx1 -j 64004512 -N 8 $CG | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+od -An -tx1 -j 7702944 -N 8 $CV | tr -d ' \n'; echo    # 415455534883ec20...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CV bs=1 seek=7702944 conv=notrunc
+od -An -tx1 -j 7702944 -N 8 $CV | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+# 8  VehicleUtils::enableStartFsdFromParkPreference() —— 驻车启动偏好
+  # 作用: VehicleUtils::enableStartFsdFromParkPreference() 恒 true（FSD 能力放开）
+  # 函数: VehicleUtils::enableStartFsdFromParkPreference()
+  # 逻辑: 函数入口改 mov al,1 ; ret ; nop*2（恒 true）
+od -An -tx1 -j 64004352 -N 8 $CG | tr -d ' \n'; echo    # 4156534883ec2864...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CG bs=1 seek=64004352 conv=notrunc
+od -An -tx1 -j 64004352 -N 8 $CG | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+od -An -tx1 -j 7702784 -N 8 $CV | tr -d ' \n'; echo    # 4156534883ec2864...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CV bs=1 seek=7702784 conv=notrunc
+od -An -tx1 -j 7702784 -N 8 $CV | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+# 9  VehicleUtils::hasFsdDestinationBehavior() —— FSD 目的地行为
+  # 作用: VehicleUtils::hasFsdDestinationBehavior() 恒 true（FSD 能力放开）
+  # 函数: VehicleUtils::hasFsdDestinationBehavior()
+  # 逻辑: 函数入口改 mov al,1 ; ret ; nop*2（恒 true）
+od -An -tx1 -j 64004672 -N 8 $CG | tr -d ' \n'; echo    # 4155415455534883...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CG bs=1 seek=64004672 conv=notrunc
+od -An -tx1 -j 64004672 -N 8 $CG | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+od -An -tx1 -j 7703104 -N 8 $CV | tr -d ' \n'; echo    # 4155415455534883...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CV bs=1 seek=7703104 conv=notrunc
+od -An -tx1 -j 7703104 -N 8 $CV | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+# 10  DasUtils::startFsdFromParkEnabled() —— DAS 驻车启动
+  # 作用: DasUtils::startFsdFromParkEnabled() 恒 true（FSD 能力放开）
+  # 函数: DasUtils::startFsdFromParkEnabled()
+  # 逻辑: 函数入口改 mov al,1 ; ret ; nop*2（恒 true）
+od -An -tx1 -j 47042240 -N 8 $CG | tr -d ' \n'; echo    # 4155415455534883...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CG bs=1 seek=47042240 conv=notrunc
+od -An -tx1 -j 47042240 -N 8 $CG | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+od -An -tx1 -j 7968896 -N 8 $CV | tr -d ' \n'; echo    # 4155415455534883...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CV bs=1 seek=7968896 conv=notrunc
+od -An -tx1 -j 7968896 -N 8 $CV | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+# 11  DasUtils::hasFullSelfDriving() —— DAS 全自动驾驶
+  # 作用: DasUtils::hasFullSelfDriving() 恒 true（FSD 能力放开）
+  # 函数: DasUtils::hasFullSelfDriving()
+  # 逻辑: 函数入口改 mov al,1 ; ret ; nop*2（恒 true）
+od -An -tx1 -j 47040880 -N 8 $CG | tr -d ' \n'; echo    # 55534883ec286448...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CG bs=1 seek=47040880 conv=notrunc
+od -An -tx1 -j 47040880 -N 8 $CG | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+od -An -tx1 -j 7967536 -N 8 $CV | tr -d ' \n'; echo    # 55534883ec286448...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CV bs=1 seek=7967536 conv=notrunc
+od -An -tx1 -j 7967536 -N 8 $CV | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+# 12  DasUtils::fullSelfDrivingEnabled() —— DAS 全自动驾驶启用
+  # 作用: DasUtils::fullSelfDrivingEnabled() 恒 true（FSD 能力放开）
+  # 函数: DasUtils::fullSelfDrivingEnabled()
+  # 逻辑: 函数入口改 mov al,1 ; ret ; nop*2（恒 true）
+od -An -tx1 -j 47041008 -N 8 $CG | tr -d ' \n'; echo    # 55534883ec286448...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CG bs=1 seek=47041008 conv=notrunc
+od -An -tx1 -j 47041008 -N 8 $CG | tr -d ' \n'; echo    # b001c39090...（恒 true）
+
+od -An -tx1 -j 7967664 -N 8 $CV | tr -d ' \n'; echo    # 55534883ec286448...（原入口）
+printf '\xb0\x01\xc3\x90\x90' | dd of=$CV bs=1 seek=7967664 conv=notrunc
+od -An -tx1 -j 7967664 -N 8 $CV | tr -d ' \n'; echo    # b001c39090...（恒 true）

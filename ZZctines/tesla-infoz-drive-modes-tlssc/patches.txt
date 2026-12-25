@@ -1,0 +1,144 @@
+# 变量（先执行）
+export PATH=/bin:/usr/bin:/sbin:/usr/sbin:/usr/local/bin
+G=/usr/tesla/UI/lib/libQtCarGUI.so.1.0.0
+CG=/var/car-menu/libGUI.patch
+# 副本不存在先复制（原厂基线校验：87861240 字节）
+[ -f $CG ] || { cp -f $G $CG && chmod 644 $CG; }
+V=/usr/tesla/UI/lib/libQtCarVAPI.so.1.0.0
+CV=/var/car-menu/libVAPI.patch
+[ -f $CV ] || { cp -f $V $CV && chmod 644 $CV; }
+
+# 7  加速模式多档位 4 处
+  # 作用: 加速模式多一个档位并按性能版外观显示
+  # 逻辑: 4 处 nop / 改跳转 / 索引 3→2
+  # 函数: switchLabels / updatePosition / requestToSwitchPosition
+od -An -tx1 -j 66735133 -N 6 $CG | tr -d ' \n'; echo    # 0f85bd000000
+printf '\x90\x90\x90\x90\x90\x90' | dd of=$CG bs=1 seek=66735133 conv=notrunc
+od -An -tx1 -j 66735133 -N 6 $CG | tr -d ' \n'; echo    # 909090909090
+
+od -An -tx1 -j 66735205 -N 5 $CG | tr -d ' \n'; echo    # e866303bfe
+printf '\xe9\xe9\x02\x00\x00' | dd of=$CG bs=1 seek=66735205 conv=notrunc
+od -An -tx1 -j 66735205 -N 5 $CG | tr -d ' \n'; echo    # e9e9020000
+
+od -An -tx1 -j 66641082 -N 5 $CG | tr -d ' \n'; echo    # be03000000
+printf '\xbe\x02\x00\x00\x00' | dd of=$CG bs=1 seek=66641082 conv=notrunc
+od -An -tx1 -j 66641082 -N 5 $CG | tr -d ' \n'; echo    # be02000000
+
+od -An -tx1 -j 66641136 -N 8 $CG | tr -d ' \n'; echo    # 400fb6f68d4602c3
+printf '\xb8\x02\x00\x00\x00\x90\x90\xc3' | dd of=$CG bs=1 seek=66641136 conv=notrunc
+od -An -tx1 -j 66641136 -N 8 $CG | tr -d ' \n'; echo    # b8020000009090c3
+
+# 8  牵引力控制滑块 2 处
+  # 作用: 牵引力控制滑块恒显示
+  # 逻辑: 2 处 call 改成立即数 1
+  # 函数: DrivingControlsPanel::setupControls 内 hasTractionControlSlider() 调用点
+od -An -tx1 -j 68907263 -N 5 $CG | tr -d ' \n'; echo    # e89c1b1afe
+printf '\xb8\x01\x00\x00\x00' | dd of=$CG bs=1 seek=68907263 conv=notrunc
+od -An -tx1 -j 68907263 -N 5 $CG | tr -d ' \n'; echo    # b801000000
+
+od -An -tx1 -j 68910466 -N 5 $CG | tr -d ' \n'; echo    # e8190f1afe
+printf '\xb8\x01\x00\x00\x00' | dd of=$CG bs=1 seek=68910466 conv=notrunc
+od -An -tx1 -j 68910466 -N 5 $CG | tr -d ' \n'; echo    # b801000000
+
+# 9  TLSSC（GUI 侧）5 处
+  # 作用: GUI 侧放开 TLSSC 相关门控（国家位图加 CN）
+  # 逻辑: 5 处函数体 ret 1 + 国家位图加 CN；7697456 保持原样
+  # 函数: GUI: hasFSDStopsControl / hasFSDFollowCipvOnGreen / isFSDStopsControlAllowed / hasFSDStopsMaps / 国家位图
+od -An -tx1 -j 63998624 -N 6 $CG | tr -d ' \n'; echo    # 55534883ec28
+printf '\xb0\x01\xc3\x90\x90\x90' | dd of=$CG bs=1 seek=63998624 conv=notrunc
+od -An -tx1 -j 63998624 -N 6 $CG | tr -d ' \n'; echo    # b001c3909090
+
+od -An -tx1 -j 63998800 -N 8 $CG | tr -d ' \n'; echo    # 415455534883ec20
+printf '\xb0\x01\xc3\x90\x90\x90\x90\x90' | dd of=$CG bs=1 seek=63998800 conv=notrunc
+od -An -tx1 -j 63998800 -N 8 $CG | tr -d ' \n'; echo    # b001c39090909090
+
+od -An -tx1 -j 63998976 -N 4 $CG | tr -d ' \n'; echo    # 4883ec08
+printf '\xb0\x01\xc3\x90' | dd of=$CG bs=1 seek=63998976 conv=notrunc
+od -An -tx1 -j 63998976 -N 4 $CG | tr -d ' \n'; echo    # b001c390
+
+od -An -tx1 -j 63866224 -N 6 $CG | tr -d ' \n'; echo    # 55534883ec28
+printf '\xb0\x01\xc3\x90\x90\x90' | dd of=$CG bs=1 seek=63866224 conv=notrunc
+od -An -tx1 -j 63866224 -N 6 $CG | tr -d ' \n'; echo    # b001c3909090
+
+od -An -tx1 -j 64092203 -N 1 $CG | tr -d ' \n'; echo    # 48
+printf '\x68' | dd of=$CG bs=1 seek=64092203 conv=notrunc
+od -An -tx1 -j 64092203 -N 1 $CG | tr -d ' \n'; echo    # 68
+
+# 15  TLSSC（VAPI 侧）5 处
+  # 作用: VAPI 侧放开 TLSSC 相关门控（红绿灯停车/绿灯跟随等）
+  # 函数: VAPI: hasFSDStopsControl / hasFSDFollowCipvOnGreen / isFSDStopsControlAllowed / hasFSDStopsMaps / isStopsLocationApproved
+  # 逻辑: 5 处函数体 ret 1 —— VAPI 侧放开
+od -An -tx1 -j 7697056 -N 6 $CV | tr -d ' \n'; echo    # 55534883ec28
+printf '\xb0\x01\xc3\x90\x90\x90' | dd of=$CV bs=1 seek=7697056 conv=notrunc
+od -An -tx1 -j 7697056 -N 6 $CV | tr -d ' \n'; echo    # b001c3909090
+
+od -An -tx1 -j 7697232 -N 8 $CV | tr -d ' \n'; echo    # 415455534883ec20
+printf '\xb0\x01\xc3\x90\x90\x90\x90\x90' | dd of=$CV bs=1 seek=7697232 conv=notrunc
+od -An -tx1 -j 7697232 -N 8 $CV | tr -d ' \n'; echo    # b001c39090909090
+
+od -An -tx1 -j 7697408 -N 4 $CV | tr -d ' \n'; echo    # 4883ec08
+printf '\xb0\x01\xc3\x90' | dd of=$CV bs=1 seek=7697408 conv=notrunc
+od -An -tx1 -j 7697408 -N 4 $CV | tr -d ' \n'; echo    # b001c390
+
+od -An -tx1 -j 7564656 -N 6 $CV | tr -d ' \n'; echo    # 55534883ec28
+printf '\xb0\x01\xc3\x90\x90\x90' | dd of=$CV bs=1 seek=7564656 conv=notrunc
+od -An -tx1 -j 7564656 -N 6 $CV | tr -d ' \n'; echo    # b001c3909090
+
+od -An -tx1 -j 7666624 -N 4 $CV | tr -d ' \n'; echo    # 4883ec08
+printf '\xb0\x01\xc3\x90' | dd of=$CV bs=1 seek=7666624 conv=notrunc
+od -An -tx1 -j 7666624 -N 4 $CV | tr -d ' \n'; echo    # b001c390
+
+# 注意：7697456 必须保持 55534883ec28（isFSDStopsControlEnabled 跟随用户开关）
+od -An -tx1 -j 7697456 -N 6 $CV | tr -d ' \n'; echo
+
+# 11  自动换挡（GUI 侧）2 处
+  # 作用: GUI 侧自动换挡能力恒真
+  # 逻辑: 函数体 ret 1
+  # 函数: 自动换挡 GUI 侧 2 处
+od -An -tx1 -j 63861024 -N 4 $CG | tr -d ' \n'; echo    # 4883ec08
+printf '\xb0\x01\xc3\x90' | dd of=$CG bs=1 seek=63861024 conv=notrunc
+od -An -tx1 -j 63861024 -N 4 $CG | tr -d ' \n'; echo    # b001c390
+
+od -An -tx1 -j 63861072 -N 4 $CG | tr -d ' \n'; echo    # 55534883
+printf '\xb0\x01\xc3\x90' | dd of=$CG bs=1 seek=63861072 conv=notrunc
+od -An -tx1 -j 63861072 -N 4 $CG | tr -d ' \n'; echo    # b001c390
+
+# 17  自动换挡（VAPI 侧）2 处
+  # 作用: 自动换挡能力在 VAPI 侧恒真
+  # 函数: 自动换挡 VAPI 侧 2 处
+  # 逻辑: 函数体 ret 1
+od -An -tx1 -j 7559456 -N 4 $CV | tr -d ' \n'; echo    # 4883ec08
+printf '\xb0\x01\xc3\x90' | dd of=$CV bs=1 seek=7559456 conv=notrunc
+od -An -tx1 -j 7559456 -N 4 $CV | tr -d ' \n'; echo    # b001c390
+
+od -An -tx1 -j 7559504 -N 4 $CV | tr -d ' \n'; echo    # 55534883
+printf '\xb0\x01\xc3\x90' | dd of=$CV bs=1 seek=7559504 conv=notrunc
+od -An -tx1 -j 7559504 -N 4 $CV | tr -d ' \n'; echo    # b001c390
+
+# 16  AP 速度限制 2 处
+  # 作用: 放开 AP 速度限制（位恒 1 / 恒 0 两处分支）
+  # 函数: AP 速度限制 2 处
+  # 逻辑: 83 e0 7f→83 c8 80（位恒 1）；83 e0 01→31 c0（恒 0）
+od -An -tx1 -j 7900101 -N 3 $CV | tr -d ' \n'; echo    # 83e07f
+printf '\x83\xc8\x80' | dd of=$CV bs=1 seek=7900101 conv=notrunc
+od -An -tx1 -j 7900101 -N 3 $CV | tr -d ' \n'; echo    # 83c880
+
+od -An -tx1 -j 7932238 -N 3 $CV | tr -d ' \n'; echo    # 83e001
+printf '\x31\xc0\x90' | dd of=$CV bs=1 seek=7932238 conv=notrunc
+od -An -tx1 -j 7932238 -N 3 $CV | tr -d ' \n'; echo    # 31c090
+
+# 18  USS 十区（VAPI 侧）：updateValue 恒走标准/USS 分支 + 状态对象输入改回 RUBBERBAND_status
+  # 作用: USS 十区在 VAPI 侧正常出值（走标准/USS 分支 + 状态对象输入改回 RUBBERBAND_status）
+  # 函数: updateValue（USS 十区 VAPI 侧）
+  # 逻辑: 分支跳转 nop + 状态对象输入偏移改回 RUBBERBAND_status
+od -An -tx1 -j 10066855 -N 6 $CV | tr -d ' \n'; echo   # 0f85e3000000
+printf '\x90\x90\x90\x90\x90\x90' | dd of=$CV bs=1 seek=10066855 conv=notrunc
+od -An -tx1 -j 10066855 -N 6 $CV | tr -d ' \n'; echo   # 909090909090
+
+od -An -tx1 -j 10068915 -N 4 $CV | tr -d ' \n'; echo   # 01f33e00
+printf '\x09\x1e\x3f\x00' | dd of=$CV bs=1 seek=10068915 conv=notrunc
+od -An -tx1 -j 10068915 -N 4 $CV | tr -d ' \n'; echo   # 091e3f00
+
+
+ 3.3  libQtCarUtils（$CU）
+--------------------------

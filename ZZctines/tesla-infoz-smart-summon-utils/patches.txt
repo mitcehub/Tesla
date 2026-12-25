@@ -1,0 +1,38 @@
+# 变量（先执行）
+export PATH=/bin:/usr/bin:/sbin:/usr/sbin:/usr/local/bin
+G=/usr/tesla/UI/lib/libQtCarGUI.so.1.0.0
+CG=/var/car-menu/libGUI.patch
+# 副本不存在先复制（原厂基线校验：87861240 字节）
+[ -f $CG ] || { cp -f $G $CG && chmod 644 $CG; }
+U=/usr/tesla/UI/lib/libQtCarUtils.so.1.0.0
+CU=/var/car-menu/libUtils.patch
+[ -f $CU ] || { cp -f $U $CU && chmod 644 $CU; }
+
+# 30  智能召唤距离限值固定 1000（Travel / Proximity）
+  # 作用: 智能召唤 Travel/Proximity 两距离限值固定 1000.0f（原因字段原样透传）
+  # 逻辑: readDasSmartSummonMessage 解 Type14 时，把 +0x18/+0x1C 两个 float
+  #       改写为 mov dword,0x447a0000（1000.0f），后接 11×nop（原 vxorps/test/jne/vmovss 共 18B）。
+  #       不破坏寄存器（rax=虚表基址后续仍用）；原因字段原样透传，不改。
+  #       下游 updateSmartSummonState → DV GUI_smartSummonLeashTravel/ProximityMeters
+  #       → QtCarServer → 远端 smart_summon_leash_*_meters 全变 1000。
+  # 函数: SelfparkManager::readDasSmartSummonMessage()  VA 0x2D43A10
+od -An -tx1 -j 47460321 -N 18 $CG | tr -d ' \n'; echo   # c5f857c06685c90f85b2010000c5fa114318
+printf '\xc7\x43\x18\x00\x00\x7a\x44\x90\x90\x90\x90\x90\x90\x90\x90\x90\x90\x90' \
+  | dd of=$CG bs=1 seek=47460321 conv=notrunc
+od -An -tx1 -j 47460321 -N 18 $CG | tr -d ' \n'; echo   # c7431800007a449090909090909090909090
+
+od -An -tx1 -j 47460353 -N 18 $CG | tr -d ' \n'; echo   # c5f857c06685c90f8582010000c5fa11431c
+printf '\xc7\x43\x1c\x00\x00\x7a\x44\x90\x90\x90\x90\x90\x90\x90\x90\x90\x90\x90' \
+  | dd of=$CG bs=1 seek=47460353 conv=notrunc
+od -An -tx1 -j 47460353 -N 18 $CG | tr -d ' \n'; echo   # c7431c00007a449090909090909090909090
+# 回退（原字节）：
+# printf '\xc5\xf8\x57\xc0\x66\x85\xc9\x0f\x85\xb2\x01\x00\x00\xc5\xfa\x11\x43\x18' | dd of=$CG bs=1 seek=47460321 conv=notrunc
+# printf '\xc5\xf8\x57\xc0\x66\x85\xc9\x0f\x85\x82\x01\x00\x00\xc5\xfa\x11\x43\x1c' | dd of=$CG bs=1 seek=47460353 conv=notrunc
+
+# 19  配置变化后不自动重启
+  # 作用: 配置变化后不自动重启 GUI（避免改配置导致进程重启丢状态）
+  # 函数: 配置变化触发器
+  # 逻辑: 调用点改成立即数 1
+od -An -tx1 -j 4706215 -N 5 $CU | tr -d ' \n'; echo    # e8a474e3ff
+printf '\xb8\x01\x00\x00\x00' | dd of=$CU bs=1 seek=4706215 conv=notrunc
+od -An -tx1 -j 4706215 -N 5 $CU | tr -d ' \n'; echo    # b801000000
