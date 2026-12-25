@@ -1,6 +1,6 @@
 # ZZctines/tesla-infoz-no-elon-odin · 整理索引
 
-> 统一命名：每个仓库根目录内均为 `README-整理.md`，工作区根目录为 `README-总览.md`。本文件为本地整理新增，未改动上游源码。
+> 统一命名：每个仓库根目录内均为 `README-整理.md`，工作区根目录为 `README.md`。本文件为本地整理新增，未改动上游源码。
 
 ## 1. 基本信息
 
@@ -35,4 +35,4 @@ tesla-infoz-no-elon-odin/
 
 ## 5. 关联文档
 
-- 工作区总览：`../../README-总览.md`
+- 工作区总览：`../../README.md`

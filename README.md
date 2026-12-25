@@ -10,7 +10,7 @@
 
 ```
 特斯拉/
-├─ README-总览.md                      本文件（集合索引）
+├─ README.md                      本文件（集合索引）
 ├─ 新建 文本文档.txt                   原始记录（保留未动）
 ├─ ytwddtt/                            作者文件夹
 │  └─ Tesla-drug-private/              FSD 配置拦截环境（含自加附件）
