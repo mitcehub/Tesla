@@ -27,7 +27,8 @@
    └─ tesla-infoz-vent-intro/          副驾出风 / 欢迎动画
 └─ SZK01010101010101/                  作者文件夹
    └─ tesla-rootssh/                   车机一键 Root + 反向 SSH 通道（Win / macOS）
-      └─ README-整理.md                完整详述版
+      ├─ README-整理.md                完整详述版
+      └─ release-v1.0.0/               v1.0.0 发行包（Win zip / macOS dmg + SHA256SUMS）
    （每个仓库内均含 README-整理.md）
 ```
 
@@ -49,7 +50,7 @@
 | ZZctines | [`tesla-infoz-smart-summon-utils`](https://github.com/ZZctines/tesla-infoz-smart-summon-utils) | `ZZctines/tesla-infoz-smart-summon-utils/` | 智能召唤 1000m 距离限值 / 配置变化不自动重启 | 补丁脚本 | 2 | 未标注 | `40d2ff1` 2026-12-25 |
 | ZZctines | [`tesla-infoz-ota-hide`](https://github.com/ZZctines/tesla-infoz-ota-hide) | `ZZctines/tesla-infoz-ota-hide/` | 关闭 OTA 安装门控 / 屏蔽更新弹窗与图标 | 补丁脚本 | 2 | 未标注 | `15231cc` 2026-12-25 |
 | ZZctines | [`tesla-infoz-no-elon-odin`](https://github.com/ZZctines/tesla-infoz-no-elon-odin) | `ZZctines/tesla-infoz-no-elon-odin/` | 禁用 17 个后台服务 / 封堵 odin 远程执行面 | 补丁脚本 | 2 | 未标注 | `349332d` 2026-12-25 |
-| SZK01010101010101 | [`tesla-rootssh`](https://github.com/SZK01010101010101/tesla-rootssh) | `SZK01010101010101/tesla-rootssh/` | 车机一键 Root + 反向 SSH 通道（Windows / macOS 双平台，已移除卡密激活） | C# / Swift / Python | 52 | 未标注 | `19a8b78` 2026-12-24 |
+| SZK01010101010101 | [`tesla-rootssh`](https://github.com/SZK01010101010101/tesla-rootssh) | `SZK01010101010101/tesla-rootssh/` | 车机一键 Root + 反向 SSH 通道（Windows / macOS 双平台，已移除卡密激活，含 v1.0.0 发行包） | C# / Swift / Python | 52 源码 + 2 产物 | 未标注 | `19a8b78` 2026-12-24 |
 
 > 每个仓库内另有本地新增的 `README-整理.md`，上述文件数仅统计归档时项目的受跟踪文件。
 >
@@ -92,6 +93,8 @@
 
 核心机制：特制 U 盘末尾第 N-2 扇区写 512 字节 `E:REMOVE_CMD` 载荷 → 插车机 USB 等 3~5 秒拔出 → 车机以 root `curl http://<PC_IP>:8000/fixip.sh | sh` → 装独立 sshd `:2222` 与 `revwatch.sh` → `ssh -R` 将车机 2222 反向映射到 PC `127.0.0.1:2200` → PC 用 `id_tesla` 拿 root shell。Windows 版为 .NET 10 WinForms，macOS 版为 SwiftUI，业务 Python 脚本与密钥逐字节一致；卡密 / 联网激活已移除。
 
+另归档 [v1.0.0 Release](https://github.com/SZK01010101010101/tesla-rootssh/releases/tag/v1.0.0) 的两份二进制产物于 `release-v1.0.0/`（`TeslaRootSSH-win-x64.zip` 70.45 MB、`Tesla-Root-SSH.dmg` 5.51 MB），附 `SHA256SUMS.txt`。注意 Release tag 指向 `231cc1a`（2026-12-23），源码快照为 `main` HEAD `19a8b78`，多出 1 个 U 盘写扇区修复提交，二进制产物不含该修复。
+
 ---
 
 ## 3. 共性注意事项
@@ -101,7 +104,7 @@
 3. **证书私钥**：`ytwddtt/Tesla-drug-private/app/certs2/mitmproxy-ca.pem` 含公开 CA 私钥，正式使用前须重新生成替换。
 4. **路径写死**：拦截环境约 70+ 处 `fsd-mitm` 字面量，安装目录锁死 `C:\fsd-mitm`；不要移动或重命名 `ytwddtt/Tesla-drug-private/app/` 下文件。
 5. **许可**：`carplay-qca-tesla` 为 GPL-3.0，拦截环境为 MIT，其余 9 个仓库未附 LICENSE 文件；二次分发前需确认授权。
-6. **校验文件**：`carplay-qca-tesla/SHA256SUMS`、`lane-smooth-tesla/SHA256SUMS.txt` 可用于核对二进制产物完整性。
+6. **校验文件**：`carplay-qca-tesla/SHA256SUMS`、`lane-smooth-tesla/SHA256SUMS.txt`、`SZK01010101010101/tesla-rootssh/release-v1.0.0/SHA256SUMS.txt` 可用于核对二进制产物完整性。
 7. **服务常驻**：拦截环境安装器写 `HKCU\Run\fsd-mitm-supervisor` 并放行 443/53 防火墙，停止脚本不清除这两项。
 8. **内置测试私钥**：`SZK01010101010101/tesla-rootssh/` 的 `mac/ssh/` 与 `win/scripts/ssh/` 含仓库自带的 `id_rev`、`id_tesla`、`host_rev_key` 私钥，属公开密钥，实车使用前须重新生成替换。
 

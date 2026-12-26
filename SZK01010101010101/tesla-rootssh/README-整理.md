@@ -10,8 +10,9 @@
 | 本地路径 | `C:/Users/Ming/Desktop/特斯拉/SZK01010101010101/tesla-rootssh` |
 | 定位 | 特斯拉车机一键 Root + 反向 SSH 通道（Windows / macOS 双平台图形工具，卡密 / 联网激活已移除） |
 | 语言 / 许可 | C#（.NET 10 WinForms）+ Swift（SwiftUI）+ Python / 未标注 |
-| 规模 | 52 个受跟踪文件（约 952 KB） |
+| 规模 | 52 个源码文件（约 952 KB）+ v1.0.0 两个发布产物（约 76 MB） |
 | 最近提交 | `19a8b78 2026-12-24`（修复 U 盘写扇区：按真实扇区大小读-改-写，失败带上 Win32 错误码） |
+| 发布产物 | [v1.0.0](https://github.com/SZK01010101010101/tesla-rootssh/releases/tag/v1.0.0)（2026-12-23 发布，tag 指向 `231cc1a`），归档于 `release-v1.0.0/` |
 
 ## 2. 目录速查
 
@@ -41,8 +42,12 @@ tesla-rootssh/
 │   └── ssh/                       同 Windows 版密钥对
 ├── docs/
 │   └── 安卓移植可行性.md           Android 端移植调研（含 libaums / MINA SSHD 源码核对）
-└── assets/
-    └── mac-AppIcon.icns
+├── assets/
+│   └── mac-AppIcon.icns
+└── release-v1.0.0/                v1.0.0 Release 二进制产物归档（本地新增）
+    ├── TeslaRootSSH-win-x64.zip   Windows 10/11 x64 发行包（70.45 MB，内嵌 Python 3.13）
+    ├── Tesla-Root-SSH.dmg         macOS 13+ 安装包（5.51 MB，ad-hoc 签名）
+    └── SHA256SUMS.txt             两份产物的 SHA256 校验值
 ```
 
 ## 3. 关键要点
@@ -52,6 +57,8 @@ tesla-rootssh/
 3. **持久化**：`/home` 分区重启后保留，落地一次后后续重连无需再写盘，直接用「只启动 SSH 通道」。
 4. **五个功能页**：① U 盘 / SSH 通道、② 车机配置开关（`car_config.py --dump` 读真实值，写入后回读校验，支持还原与导出 CSV）、③ 自定义命令、④ 文件管理（编辑自动 `.bak`、scp 上传下载）、⑤ AI 帮改（自带 OpenAI 兼容中转地址 / Key，仅从内置候选里选）。
 5. **双平台一致性**：`agent_server.py`、`rev_ssh_server.py`、`fixip.template.sh`、`a.sh` 与密钥在 Windows / macOS 两份间逐字节一致；唯一有平台差异的业务脚本是 `car_config.py`。
+6. **Release 产物归档**：`release-v1.0.0/` 收录 v1.0.0 的 Windows 发行包与 macOS dmg，SHA256 与 GitHub Release API 的 `digest` 逐字节一致；Windows 包须整目录解压（`scripts/` 与 exe 同级）、右键以管理员身份运行，macOS 包首次打开需在「系统设置 → 隐私与安全性」点「仍要打开」。
+7. **版本对应关系**：v1.0.0 tag 指向 `231cc1a`（2026-12-23），本目录的源码快照为 `main` HEAD `19a8b78`（2026-12-24），比 Release 多 1 个提交（修复 U 盘 4Kn / 真实扇区大小读-改-写，失败带 Win32 错误码）；因此二进制产物不含该修复。
 
 ## 4. 注意事项
 
