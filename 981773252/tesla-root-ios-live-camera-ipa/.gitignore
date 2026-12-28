@@ -1,0 +1,22 @@
+# 大文件不进 git（改放 Releases 附件）
+*.ipa
+*.zip
+*.dmg
+*.appimage
+
+# 工作副本
+main.jsbundle
+main.jsbundle.orig
+main.jsbundle.patched
+work/
+out/
+
+# macOS
+.DS_Store
+.AppleDouble
+__MACOSX/
+
+# Python
+__pycache__/
+*.pyc
+.venv/

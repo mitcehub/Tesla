@@ -15,24 +15,34 @@
 ├─ ytwddtt/                            作者文件夹
 │  └─ Tesla-drug-private/              FSD 配置拦截环境（含自加附件）
 │     └─ README-整理.md                完整详述版
-└─ ZZctines/                           作者文件夹
-   ├─ carplay-qca-tesla/               CarPlay v8.1 QCA 实车完整包
-   ├─ lane-smooth-tesla/               车道平滑 + SR 显示增强
-   ├─ tesla-infoz-drive-modes-tlssc/   加速模式 / 牵引力 / TLSSC
-   ├─ tesla-infoz-fsd-control/         FSD 控制权
-   ├─ tesla-infoz-no-elon-odin/        禁用后台服务 / 封堵 odin
-   ├─ tesla-infoz-ota-hide/            关闭 OTA 门控
-   ├─ tesla-infoz-smart-summon-utils/  智能召唤距离 / GUI 重启
-   ├─ tesla-infoz-theater-video/       剧场 / 全档视频 / Boombox
-   └─ tesla-infoz-vent-intro/          副驾出风 / 欢迎动画
-└─ SZK01010101010101/                  作者文件夹
-   └─ tesla-rootssh/                   车机一键 Root + 反向 SSH 通道（Win / macOS）
-      ├─ README-整理.md                完整详述版
-      └─ release-v1.0.0/               v1.0.0 发行包（Win zip / macOS dmg + SHA256SUMS）
-   （每个仓库内均含 README-整理.md）
+├─ ZZctines/                           作者文件夹
+│  ├─ carplay-qca-tesla/               CarPlay v8.1 QCA 实车完整包
+│  ├─ lane-smooth-tesla/               车道平滑 + SR 显示增强
+│  ├─ tesla-infoz-drive-modes-tlssc/   加速模式 / 牵引力 / TLSSC
+│  ├─ tesla-infoz-fsd-control/         FSD 控制权
+│  ├─ tesla-infoz-no-elon-odin/        禁用后台服务 / 封堵 odin
+│  ├─ tesla-infoz-ota-hide/            关闭 OTA 门控
+│  ├─ tesla-infoz-smart-summon-utils/  智能召唤距离 / GUI 重启
+│  ├─ tesla-infoz-theater-video/       剧场 / 全档视频 / Boombox
+│  └─ tesla-infoz-vent-intro/          副驾出风 / 欢迎动画
+├─ SZK01010101010101/                  作者文件夹
+│  └─ tesla-rootssh/                   车机一键 Root + 反向 SSH 通道（Win / macOS）
+│     ├─ README-整理.md                完整详述版
+│     └─ release-v1.0.0/               v1.0.0 发行包（Win zip / macOS dmg + SHA256SUMS）
+├─ Kaiser-DMr/                         作者文件夹
+│  └─ Tesla-USB-Root/                  跨平台一键 U 盘 Root（Web UI / Tailscale / Root SSH）
+│     ├─ README-整理.md                完整详述版
+│     └─ release-v1.0.2/               v1.0.2 发行包 + Tailscale 离线包 + SHA256SUMS
+├─ 981773252/                          作者文件夹
+│  └─ tesla-root-ios-live-camera-ipa/  iOS 4.63.5 中国区实时摄像头入口补丁与钥匙串修复
+│     └─ README-整理.md                完整详述版
+└─ XiaoMiku01/                         作者文件夹
+   └─ allplay-tesla/                   车机原生无线 CarPlay + AirPlay/DLNA + OTA 屏蔽
+      └─ README-整理.md                完整详述版
+（每个仓库内均含 README-整理.md）
 ```
 
-共 **11 个收藏项目**，分属 3 个作者文件夹，全部为 Tesla 车机相关。目录层级与 GitHub 的 `<OWNER>/<REPO>` 一一对应；本仓库以**完整源码快照**方式归档，每个项目旁保留整理索引，表内「仓库」列链接指向原始项目。
+共 **14 个收藏项目**，分属 6 个作者文件夹，覆盖 Tesla 车机与 iOS App 端。目录层级与 GitHub 的 `<OWNER>/<REPO>` 一一对应；本仓库以**完整源码快照**方式归档，每个项目旁保留整理索引，表内「仓库」列链接指向原始项目。
 
 ---
 
@@ -51,6 +61,9 @@
 | ZZctines | [`tesla-infoz-ota-hide`](https://github.com/ZZctines/tesla-infoz-ota-hide) | `ZZctines/tesla-infoz-ota-hide/` | 关闭 OTA 安装门控 / 屏蔽更新弹窗与图标 | 补丁脚本 | 2 | 未标注 | `15231cc` 2026-12-25 |
 | ZZctines | [`tesla-infoz-no-elon-odin`](https://github.com/ZZctines/tesla-infoz-no-elon-odin) | `ZZctines/tesla-infoz-no-elon-odin/` | 禁用 17 个后台服务 / 封堵 odin 远程执行面 | 补丁脚本 | 2 | 未标注 | `349332d` 2026-12-25 |
 | SZK01010101010101 | [`tesla-rootssh`](https://github.com/SZK01010101010101/tesla-rootssh) | `SZK01010101010101/tesla-rootssh/` | 车机一键 Root + 反向 SSH 通道（Windows / macOS 双平台，已移除卡密激活，含 v1.0.0 发行包） | C# / Swift / Python | 52 源码 + 2 产物 | 未标注 | `19a8b78` 2026-12-24 |
+| Kaiser-DMr | [`Tesla-USB-Root`](https://github.com/Kaiser-DMr/Tesla-USB-Root) | `Kaiser-DMr/Tesla-USB-Root/` | 跨平台一键 U 盘 Root 工具（Web UI、Tailscale 入口、Root SSH，含 v1.0.2 发行包） | Python / HTML | 40 源码 + 5 产物 | MITNC-1.0 | `761ee48` 2026-12-27 |
+| 981773252 | [`tesla-root-ios-live-camera-ipa`](https://github.com/981773252/tesla-root-ios-live-camera-ipa) | `981773252/tesla-root-ios-live-camera-ipa/` | 中国区 Tesla App iOS 4.63.5 实时摄像头入口补丁与钥匙串修复 dylib（IPA 见 Release） | C / Python | 18 | 未标注 | `2932d64` 2026-12-28 |
+| XiaoMiku01 | [`allplay-tesla`](https://github.com/XiaoMiku01/allplay-tesla) | `XiaoMiku01/allplay-tesla/` | 车机原生无线 CarPlay + 驻车 AirPlay/DLNA + OTA 屏蔽 / 服务模式地理围栏解除 | C++ | 459 | GPL-3.0 | `88df31e` 2026-12-27 |
 
 > 每个仓库内另有本地新增的 `README-整理.md`，上述文件数仅统计归档时项目的受跟踪文件。
 >
@@ -95,18 +108,37 @@
 
 另归档 [v1.0.0 Release](https://github.com/SZK01010101010101/tesla-rootssh/releases/tag/v1.0.0) 的两份二进制产物于 `release-v1.0.0/`（`TeslaRootSSH-win-x64.zip` 70.45 MB、`Tesla-Root-SSH.dmg` 5.51 MB），附 `SHA256SUMS.txt`。注意 Release tag 指向 `231cc1a`（2026-12-23），源码快照为 `main` HEAD `19a8b78`，多出 1 个 U 盘写扇区修复提交，二进制产物不含该修复。
 
+### E. 跨平台 U 盘 Root 工具集 — `Kaiser-DMr/Tesla-USB-Root/`
+
+完整整理在 `Kaiser-DMr/Tesla-USB-Root/README-整理.md`（40 个源码文件、Web UI 三标签页、三平台提权与启动方式、Intel ISM 512 字节负载结构）。
+
+同样基于 `E:REMOVE_CMD` 的 `N-2` 扇区触发链，但以 Python 标准库实现本地 Web UI（`127.0.0.1:8686`），含四项设备预检、备份与回读、一键恢复，并把 Tailscale 车机安装与 Root SSH 通道整合进界面。另归档 [v1.0.2 Release](https://github.com/Kaiser-DMr/Tesla-USB-Root/releases/tag/v1.0.2) 的 5 个资产于 `release-v1.0.2/`（工具包 zip/tar.gz、Tailscale 离线包 39 MB、脚本包 15 KB、上游 `SHA256SUMS.txt`，均校验通过）。许可为 MIT + NO CLAUDE License（MITNC-1.0），含 Excluded Party 排除条款。
+
+### F. iOS App 端实时摄像头补丁 — `981773252/tesla-root-ios-live-camera-ipa/`
+
+完整整理在 `981773252/tesla-root-ios-live-camera-ipa/README-整理.md`（18 个文件、Hermes v96 `main.jsbundle` 偏移与 md5 基线、钥匙串修复 dylib、三种签名安装方式）。
+
+中国区 Tesla App iOS 4.63.5 (4961) 解锁「实时摄像头」入口，必须**先刷车机侧** `tesla-cn-live-camera-mod`，再签名安装 IPA；成品 IPA / zip 各约 649 MB，超出 GitHub 仓库单文件 100 MB 上限，仅保留 [v5 Release](https://github.com/981773252/tesla-root-ios-live-camera-ipa/releases/tag/v5) 下载链接，集合仓库内归档全部源码、dylib、图解与发布脚本。
+
+### G. 车机原生无线 CarPlay — `XiaoMiku01/allplay-tesla/`
+
+完整整理在 `XiaoMiku01/allplay-tesla/README-整理.md`（459 个文件、C++ 目录速查、编译打包部署流程、高级功能与风险）。
+
+直接运行在车机上的无线 CarPlay（无需外接盒子），支持全屏/分屏、方向盘按键、驻车 AirPlay / DLNA 投屏；当前偏移绑定 **AMD 车型 CN 构建版 2026.26.200.11**（ATOM 未适配），需自备 Qt 4.8.7 头文件与合法 MFi 身份，部署到 `/tmp/allplay-tesla` 后重启失效。GPL-3.0 许可。
+
 ---
 
 ## 3. 共性注意事项
 
 1. **补丁叠加冲突**：7 个 INFOZ 补丁中有 6 个共用同一份工作副本 `/var/car-menu/libGUI.patch`，且都以「原厂基线校验 87861240 字节」为前提。按仓库分别执行会互相覆盖或破坏校验；若需组合功能，应先合并补丁清单再一次性校验执行。`tesla-infoz-no-elon-odin` 是例外，不依赖 `libGUI.patch`。
-2. **版本绑定**：除 `carplay-qca-tesla` 与 `lane-smooth-tesla` 外，其余 7 个补丁均绑定固件 `2026.26.200.11`，升级固件后字节偏移会失效。
-3. **证书私钥**：`ytwddtt/Tesla-drug-private/app/certs2/mitmproxy-ca.pem` 含公开 CA 私钥，正式使用前须重新生成替换。
-4. **路径写死**：拦截环境约 70+ 处 `fsd-mitm` 字面量，安装目录锁死 `C:\fsd-mitm`；不要移动或重命名 `ytwddtt/Tesla-drug-private/app/` 下文件。
-5. **许可**：`carplay-qca-tesla` 为 GPL-3.0，拦截环境为 MIT，其余 9 个仓库未附 LICENSE 文件；二次分发前需确认授权。
-6. **校验文件**：`carplay-qca-tesla/SHA256SUMS`、`lane-smooth-tesla/SHA256SUMS.txt`、`SZK01010101010101/tesla-rootssh/release-v1.0.0/SHA256SUMS.txt` 可用于核对二进制产物完整性。
+2. **版本绑定**：7 个 INFOZ 补丁与 `XiaoMiku01/allplay-tesla` 均绑定固件 `2026.26.200.11`（`allplay-tesla` 另限 AMD 车型 CN 构建版），升级固件后字节偏移会失效；`981773252/tesla-root-ios-live-camera-ipa` 绑定 Tesla App iOS 4.63.5 (4961) 与 Hermes v96。
+3. **证书私钥**：`ytwddtt/Tesla-drug-private/app/certs2/mitmproxy-ca.pem` 含公开 CA 私钥，正式使用前须重新生成替换；`XiaoMiku01/allplay-tesla` 打包产物若含 MFi 私钥（`identity.pk8`）切勿分享。
+4. **路径写死**：拦截环境约 70+ 处 `fsd-mitm` 字面量，安装目录锁死 `C:\fsd-mitm`；不要移动或重命名 `ytwddtt/Tesla-drug-private/app/` 下文件。`allplay-tesla` 部署目录锁死 `/tmp/allplay-tesla`。
+5. **许可**：`carplay-qca-tesla`、`allplay-tesla` 为 GPL-3.0，拦截环境为 MIT，`Kaiser-DMr/Tesla-USB-Root` 为 MIT + NO CLAUDE License（MITNC-1.0，含 Excluded Party 排除条款），其余 10 个仓库未附 LICENSE 文件；二次分发前需确认授权。
+6. **校验文件**：`carplay-qca-tesla/SHA256SUMS`、`lane-smooth-tesla/SHA256SUMS.txt`、`SZK01010101010101/tesla-rootssh/release-v1.0.0/SHA256SUMS.txt`、`Kaiser-DMr/Tesla-USB-Root/release-v1.0.2/SHA256SUMS.txt` 可用于核对二进制产物完整性。
 7. **服务常驻**：拦截环境安装器写 `HKCU\Run\fsd-mitm-supervisor` 并放行 443/53 防火墙，停止脚本不清除这两项。
 8. **内置测试私钥**：`SZK01010101010101/tesla-rootssh/` 的 `mac/ssh/` 与 `win/scripts/ssh/` 含仓库自带的 `id_rev`、`id_tesla`、`host_rev_key` 私钥，属公开密钥，实车使用前须重新生成替换。
+9. **超大二进制不入库**：`981773252/tesla-root-ios-live-camera-ipa` 的 v5 IPA / zip 各约 649 MB，超过 GitHub 单文件 100 MB 限制，仅保留 Release 下载链接，源码与 dylib 已完整归档。
 
 ---
 

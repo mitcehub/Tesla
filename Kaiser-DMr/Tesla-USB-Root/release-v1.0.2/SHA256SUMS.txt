@@ -1,0 +1,4 @@
+74551d7b955921e6d6f6419fa6bfd15263e3bfc09d610704941da0ea730a484c  Tesla-USB-Root-v1.0.2.zip
+02b4ed432ec1e715e5025b0b0585b5d733be07d74cc80a6c837ec4f6976bfc1a  Tesla-USB-Root-v1.0.2.tar.gz
+9ab510363e77bb2cd7474326b74a9b7a0c0a1fd75891d318ec66449404073e2d  tailscale-kit-offline-1.106.6-amd64.tar.gz
+5d3b21ca645107e5030892714bfe9fa7dba7f7b1be4b7fd16ec183a5b2c01216  tailscale-kit-scripts-1.106.6.tar.gz

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 360" width="900" height="360" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <rect width="900" height="360" fill="#f7f9fc"/>
+  <text x="450" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#1a2b45">安装顺序：先刷入车机，再签名安装 iPhone</text>
+  <text x="450" y="60" text-anchor="middle" font-size="13" fill="#6a7b93">顺序不能反过来 —— 车机没就绪，App 那边再怎么改也连不出画面</text>
+
+  <g>
+    <rect x="30" y="90" width="250" height="180" rx="14" fill="#fff5e8" stroke="#e09a3a" stroke-width="2"/>
+    <rect x="30" y="90" width="250" height="38" rx="14" fill="#e09a3a"/>
+    <rect x="30" y="114" width="250" height="14" fill="#e09a3a"/>
+    <text x="155" y="115" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">第 0 步 · 车机（务必先做）</text>
+    <text x="46" y="152" font-size="13" font-weight="700" fill="#9a5f10">刷入 tesla-cn-live-camera-mod</text>
+    <text x="46" y="176" font-size="12.5" fill="#7a5520">1. 车机 root shell 执行</text>
+    <text x="46" y="196" font-size="12.5" fill="#7a5520">   sh /tmp/car/apply_all.sh</text>
+    <text x="46" y="216" font-size="12.5" fill="#7a5520">2. 车机开启哨兵模式</text>
+    <text x="46" y="236" font-size="12.5" fill="#7a5520">3. 开启「通过手机应用</text>
+    <text x="46" y="254" font-size="12.5" fill="#7a5520">   程序查看摄像头」</text>
+  </g>
+
+  <g>
+    <rect x="325" y="90" width="250" height="180" rx="14" fill="#eaf3ff" stroke="#4a90e2" stroke-width="2"/>
+    <rect x="325" y="90" width="250" height="38" rx="14" fill="#4a90e2"/>
+    <rect x="325" y="114" width="250" height="14" fill="#4a90e2"/>
+    <text x="450" y="115" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">第 1 步 · iPhone 签名</text>
+    <text x="341" y="152" font-size="13" font-weight="700" fill="#1c5aa8">本仓库的成品</text>
+    <text x="341" y="176" font-size="12.5" fill="#24436e">1. 导入 v5 IPA 到轻松签</text>
+    <text x="341" y="196" font-size="12.5" fill="#24436e">2. 添加注入 → Dylib 文件</text>
+    <text x="341" y="216" font-size="12.5" fill="#24436e">   TeslaKeychainFix.dylib</text>
+    <text x="341" y="236" font-size="12.5" fill="#24436e">3. 从描述文件填入 + 移除扩展</text>
+    <text x="341" y="254" font-size="12.5" fill="#24436e">4. 重签 → 卸载旧包 → 安装</text>
+  </g>
+
+  <g>
+    <rect x="620" y="90" width="250" height="180" rx="14" fill="#eafaf1" stroke="#35a06a" stroke-width="2"/>
+    <rect x="620" y="90" width="250" height="38" rx="14" fill="#35a06a"/>
+    <rect x="620" y="114" width="250" height="14" fill="#35a06a"/>
+    <text x="745" y="115" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">第 2 步 · 验证</text>
+    <text x="636" y="152" font-size="13" font-weight="700" fill="#1e7048">登录原来的中国区账号</text>
+    <text x="636" y="176" font-size="12.5" fill="#246247">✅ 首页出现「实时摄像头」</text>
+    <text x="636" y="196" font-size="12.5" fill="#246247">✅ 点进去能看到实时画面</text>
+    <text x="636" y="216" font-size="12.5" fill="#246247">✅ 强退不再要求重新登录</text>
+    <text x="636" y="236" font-size="12.5" fill="#246247">✅ 手机钥匙出现「设置」</text>
+    <text x="636" y="254" font-size="12.5" fill="#246247">✅ 两个黄色感叹号消失</text>
+  </g>
+
+  <g stroke="#8aa0bd" stroke-width="3" fill="none" marker-end="url(#ar2)">
+    <path d="M284 180 L319 180"/>
+    <path d="M579 180 L614 180"/>
+  </g>
+  <defs>
+    <marker id="ar2" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0 0 L9 4.5 L0 9 z" fill="#8aa0bd"/>
+    </marker>
+  </defs>
+
+  <rect x="30" y="292" width="840" height="46" rx="10" fill="#ffffff" stroke="#c9d6e8" stroke-width="1.5"/>
+  <text x="450" y="312" text-anchor="middle" font-size="12.5" fill="#1a2b45">参考仓库：github.com/981773252/tesla-cn-live-camera-mod（车机侧补丁，仅匹配固件 2026.14.13 的二进制 md5）</text>
+  <text x="450" y="330" text-anchor="middle" font-size="12.5" fill="#1a2b45">若你的车机已满足条件（如 2026.26.200 + Premium + hermes-livestream 在跑），可跳过第 0 步直接签名</text>
+</svg>

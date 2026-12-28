@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620" width="900" height="620" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <rect width="900" height="620" fill="#f7f9fc"/>
+  <text x="450" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#1a2b45">签名与安装流程（7 步）</text>
+
+  <g font-size="13.5" fill="#26374f">
+    <g>
+      <circle cx="60" cy="88" r="20" fill="#4a90e2"/><text x="60" y="94" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">1</text>
+      <rect x="95" y="60" width="755" height="56" rx="12" fill="#fff" stroke="#d8e2ef" stroke-width="1.5"/>
+      <text x="115" y="84" font-weight="700">下载并解压</text>
+      <text x="115" y="105" fill="#5a6b83">Releases 下载 v5.zip → 隔空投送到 iPhone → 「文件」App 解压，得到 IPA 与 dylib</text>
+    </g>
+    <g>
+      <circle cx="60" cy="168" r="20" fill="#4a90e2"/><text x="60" y="174" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">2</text>
+      <rect x="95" y="140" width="755" height="56" rx="12" fill="#fff" stroke="#d8e2ef" stroke-width="1.5"/>
+      <text x="115" y="164" font-weight="700">轻松签导入 IPA</text>
+      <text x="115" y="185" fill="#5a6b83">确认文件名是 Tesla-4.63.5-LiveCam-v5.ipa，别选旧版或 Original 对照包</text>
+    </g>
+    <g>
+      <circle cx="60" cy="248" r="20" fill="#35a06a"/><text x="60" y="254" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">3</text>
+      <rect x="95" y="220" width="755" height="56" rx="12" fill="#eefaf3" stroke="#8fd3ae" stroke-width="1.5"/>
+      <text x="115" y="244" font-weight="700">添加注入（关键步骤）</text>
+      <text x="115" y="265" fill="#246247">插件库 → 添加注入 → Dylib 文件 → TeslaKeychainFix.dylib，目标选主程序 Tesla</text>
+    </g>
+    <g>
+      <circle cx="60" cy="328" r="20" fill="#4a90e2"/><text x="60" y="334" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">4</text>
+      <rect x="95" y="300" width="755" height="56" rx="12" fill="#fff" stroke="#d8e2ef" stroke-width="1.5"/>
+      <text x="115" y="324" font-weight="700">高级选项</text>
+      <text x="115" y="345" fill="#5a6b83">点「从描述文件填入」＋ 勾「移除未覆盖扩展」，消除两条橙色警告；权限页保持默认</text>
+    </g>
+    <g>
+      <circle cx="60" cy="408" r="20" fill="#4a90e2"/><text x="60" y="414" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">5</text>
+      <rect x="95" y="380" width="755" height="56" rx="12" fill="#fff" stroke="#d8e2ef" stroke-width="1.5"/>
+      <text x="115" y="404" font-weight="700">重新签名</text>
+      <text x="115" y="425" fill="#5a6b83">注入必须在签名那一刻完成，已装好的 App 事后改不了</text>
+    </g>
+    <g>
+      <circle cx="60" cy="488" r="20" fill="#4a90e2"/><text x="60" y="494" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">6</text>
+      <rect x="95" y="460" width="755" height="56" rx="12" fill="#fff" stroke="#d8e2ef" stroke-width="1.5"/>
+      <text x="115" y="484" font-weight="700">卸载旧包 → 安装 → 登录</text>
+      <text x="115" y="505" fill="#5a6b83">用原来的中国区账号登录一次，别换美区账号</text>
+    </g>
+    <g>
+      <circle cx="60" cy="568" r="20" fill="#7a5fd0"/><text x="60" y="574" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">7</text>
+      <rect x="95" y="540" width="755" height="56" rx="12" fill="#f2edff" stroke="#c3b3ef" stroke-width="1.5"/>
+      <text x="115" y="564" font-weight="700">验证</text>
+      <text x="115" y="585" fill="#4b3a80">首页出现「实时摄像头」；强退重开不再要求登录；手机钥匙出现「设置」</text>
+    </g>
+  </g>
+
+  <g stroke="#b7c6da" stroke-width="1.6" fill="none" marker-end="url(#a2)">
+    <path d="M60 108 L60 148"/><path d="M60 188 L60 228"/><path d="M60 268 L60 308"/>
+    <path d="M60 348 L60 388"/><path d="M60 428 L60 468"/><path d="M60 508 L60 548"/>
+  </g>
+  <defs>
+    <marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 z" fill="#b7c6da"/>
+    </marker>
+  </defs>
+</svg>

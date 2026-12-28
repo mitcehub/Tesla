@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" width="900" height="400" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <rect width="900" height="400" fill="#f7f9fc"/>
+  <text x="450" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#1a2b45">整体链路：中国区 iPhone 实时摄像头</text>
+
+  <g>
+    <rect x="30" y="80" width="180" height="96" rx="14" fill="#ffffff" stroke="#c9d6e8" stroke-width="2"/>
+    <text x="120" y="112" text-anchor="middle" font-size="16" font-weight="700" fill="#1a2b45">iPhone 上的 App</text>
+    <text x="120" y="138" text-anchor="middle" font-size="13" fill="#5a6b83">Tesla App 4.63.5</text>
+    <text x="120" y="158" text-anchor="middle" font-size="13" fill="#5a6b83">脱壳重签安装</text>
+  </g>
+
+  <g>
+    <rect x="255" y="60" width="200" height="136" rx="14" fill="#eaf3ff" stroke="#4a90e2" stroke-width="2"/>
+    <text x="355" y="90" text-anchor="middle" font-size="16" font-weight="700" fill="#1c5aa8">IPA 补丁</text>
+    <text x="355" y="116" text-anchor="middle" font-size="12.5" fill="#24436e">main.jsbundle (Hermes v96)</text>
+    <text x="355" y="138" text-anchor="middle" font-size="12.5" fill="#24436e">4 个函数恒 true</text>
+    <text x="355" y="160" text-anchor="middle" font-size="12.5" fill="#24436e">5 处横幅行移除</text>
+    <text x="355" y="182" text-anchor="middle" font-size="12.5" fill="#24436e">末尾 SHA1 重算</text>
+  </g>
+
+  <g>
+    <rect x="255" y="228" width="200" height="118" rx="14" fill="#eafaf1" stroke="#35a06a" stroke-width="2"/>
+    <text x="355" y="256" text-anchor="middle" font-size="16" font-weight="700" fill="#1e7048">注入程序</text>
+    <text x="355" y="282" text-anchor="middle" font-size="12.5" fill="#246247">TeslaKeychainFix.dylib</text>
+    <text x="355" y="304" text-anchor="middle" font-size="12.5" fill="#246247">改写 SecItem* 的 agrp</text>
+    <text x="355" y="326" text-anchor="middle" font-size="12.5" fill="#246247">修登录态 / 手机钥匙</text>
+  </g>
+
+  <g>
+    <rect x="505" y="80" width="170" height="96" rx="14" fill="#ffffff" stroke="#c9d6e8" stroke-width="2"/>
+    <text x="590" y="112" text-anchor="middle" font-size="16" font-weight="700" fill="#1a2b45">Tesla 云端</text>
+    <text x="590" y="138" text-anchor="middle" font-size="13" fill="#5a6b83">账号 / 车辆状态</text>
+    <text x="590" y="158" text-anchor="middle" font-size="13" fill="#5a6b83">WebRTC 信令</text>
+  </g>
+
+  <g>
+    <rect x="715" y="80" width="160" height="96" rx="14" fill="#fff5e8" stroke="#e09a3a" stroke-width="2"/>
+    <text x="795" y="112" text-anchor="middle" font-size="16" font-weight="700" fill="#9a5f10">车机（先刷入）</text>
+    <text x="795" y="138" text-anchor="middle" font-size="12.5" fill="#7a5520">car/apply_all.sh</text>
+    <text x="795" y="158" text-anchor="middle" font-size="12.5" fill="#7a5520">hermes-livestream + 哨兵</text>
+  </g>
+
+  <g>
+    <rect x="505" y="228" width="370" height="118" rx="14" fill="#f2edff" stroke="#7a5fd0" stroke-width="2"/>
+    <text x="690" y="258" text-anchor="middle" font-size="17" font-weight="700" fill="#54389e">结果</text>
+    <text x="690" y="286" text-anchor="middle" font-size="13" fill="#4b3a80">首页「实时摄像头 / 已启用哨兵模式」入口</text>
+    <text x="690" y="310" text-anchor="middle" font-size="13" fill="#4b3a80">点进去 VehicleCamerasScreen 看画面</text>
+    <text x="690" y="332" text-anchor="middle" font-size="13" fill="#4b3a80">不再重登，手机钥匙可设置</text>
+  </g>
+
+  <g stroke="#8aa0bd" stroke-width="2" fill="none" marker-end="url(#ar)">
+    <path d="M210 128 L250 128"/>
+    <path d="M455 128 L500 128"/>
+    <path d="M675 128 L710 128"/>
+    <path d="M120 176 L120 287 L250 287"/>
+    <path d="M455 287 L500 287"/>
+    <path d="M590 176 L590 222"/>
+  </g>
+  <defs>
+    <marker id="ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0 0 L9 4.5 L0 9 z" fill="#8aa0bd"/>
+    </marker>
+  </defs>
+  <text x="450" y="382" text-anchor="middle" font-size="12" fill="#7b8ba1">IPA 补丁负责功能入口，dylib 注入负责签名能力缺失，两者互不替代</text>
+</svg>
