@@ -1,0 +1,160 @@
+=====================================================================
+ CarPlay 8.2.1 QCA 实车操作包（音乐无声修复）
+ 固件 2026.26.200.11 / Model 3 Intel MCU (INFOZ)   ·   2026-12-27
+=====================================================================
+
+ 适用范围：车上已部署 8.2（carplay-d 1.0.2+qca.8.2）。
+ 本包只换一个文件：carplay-d（版本 1.0.2+qca.8.2.1）。
+
+ 本次不需要备份，也不留备份（/var 空间紧张）。
+ 如果想留退路：8.2 的 carplay-d SHA = 49b7ab96…6566fc，
+ 重取可回到 8.2 包，本页面不提供备份步骤。
+
+ 包内文件
+ --------
+   carplay-d            35,099,368 B   d6bb6742…3d6c2f   （1.0.2+qca.8.2.1）
+   本说明一项
+
+ 8.2.1 修了什么（来自包内 README.txt）
+ ------------------------------------
+  现场抓到的现象：
+    · 歌曲进度在走（解码块数 2 秒内由 18762 → 18852，错误 0），但无声。
+    · cabin.media_route 一直是 busy。
+    · chromium-app 保持启用；原车播放状态 Paused；电话状态 false；
+      未看到 mediaserver。
+    · 原厂 audiod 预开了 ringTone 和 emergency —— 8.2 把 enabled 误判为
+      「正在播放」，于是提前停止申请路由，结果音乐没声。
+    · 导航提示走的是独立的 app_out_announcement 通道。
+
+  8.2.1 的修法：
+    · 只对「属主为 audiod、persist=0、PCM 与流同名、角色精确匹配」的
+      这两条常驻记录（ringTone / emergency）做例外处理。
+    · 接收端**不关闭、不改写**它们；提示音混音与优先级仍由原车管理。
+    · 保留通话及其他音源保护；补查 ROLE_ECALL 和同一份 stream-dump 末尾的
+      call_active / ecall_active / soc_call_active。
+    · 原车状态明确返回无效时，允许下次查询再判断，避免白用一次暂停机会。
+    · 已发出的暂停不会反复发送。
+    · 另外新增了可观测计数 media_blocks_written（写入 aplay 输入管道的
+      整块音乐 PCM 数），用来判断到底有没有输出。
+
+ 本次只换 carplay-d（不改 start.sh / webapp.json / web/* / firewall.d /
+ bt-type / MFi / 配对 / 偏好 / 车机库 / 原厂音频服务）
+
+ PC 端变量（PowerShell，先 cd 到本包解压目录）
+ ---------------------------------------------
+  Set-Location 'C:\Users\www99\Documents\我的POPO\car-menu-8.2.1-inc'
+  $P = (Get-Location).Path
+  $KEY = 'C:\Users\www99\Downloads\fsd_usb_auto_ssh\usbauto_ssh_ed25519'
+  $IP = '192.168.137.216'
+  $T = "root@${IP}"
+  (Get-FileHash .\carplay-d -Algorithm SHA256).Hash
+  # 期望 D6BB674234ED64559EAE970EABD56E13D161C92297E32845581D363C573D6C2F
+
+ 0  只读核对（车端 root）
+ -----------------------
+ssh -p 2222 -i $KEY $T 'id -u; uname -m; cat /etc/customer-version; df -h /var'
+# 期望 0 / x86_64 / 2026.26.200.11
+
+B=/var/car-menu/carplay-v5
+ls -l "$B/carplay-d" "$B/exec/carplay-d"
+sha256sum "$B/carplay-d" "$B/exec/carplay-d"
+# 期望当前为 8.2：49b7ab96…6566fc
+"$B/exec/carplay-d" --version
+# 期望 1.0.2+qca.8.2
+
+ 1  停旧接收端（先关 CarPlay 页面）
+ --------------------------------
+  B=/var/car-menu/carplay-v5
+  bash "$B/stop.sh" 2>/dev/null || true
+  ps -eo user,pid,args | grep 'carplay-d' | grep -v grep || echo NO_CARPLAY_D
+
+ 2  上传新 carplay-d 到暂存（PC 端 scp -O，端口 2222）
+ ---------------------------------------------------
+  ssh -p 2222 -i $KEY $T 'rm -rf /var/car-menu/stage-v821 && mkdir -p /var/car-menu/stage-v821'
+  scp -O -P 2222 -i $KEY "${P}\carplay-d" "${T}:/var/car-menu/stage-v821/carplay-d"
+
+ 3  车端核对暂存（不符=传输截断，删掉重传）
+ -----------------------------------------
+  S=/var/car-menu/stage-v821
+  ls -l "$S/carplay-d"      # 期望 35099368 字节
+  sha256sum "$S/carplay-d"  # 期望 d6bb6742…3d6c2f
+
+ 4  换入 8.2.1（两个位置都要换）
+ ------------------------------
+  S=/var/car-menu/stage-v821
+  B=/var/car-menu/carplay-v5
+  E=$B/exec
+
+  cp -p "$S/carplay-d" "$B/carplay-d"; chmod 755 "$B/carplay-d"
+  cp -f "$B/carplay-d" "$E/carplay-d"; chmod 755 "$E" "$E/carplay-d"
+  # 保留原属主（8.1/8.2 安装时的 bt:bt）
+  chown bt:bt "$B/carplay-d" "$E/carplay-d" 2>/dev/null || true
+  ls -l "$B/carplay-d" "$E/carplay-d"
+  sha256sum "$B/carplay-d" "$E/carplay-d"   # 期望 d6bb6742…3d6c2f
+  "$E/carplay-d" --version                  # 期望 1.0.2+qca.8.2.1
+
+ 5  启动并检查
+ ------------
+  bash -n "$B/start.sh"; echo "start rc=$?"
+  bash "$B/start.sh"
+  # 期望 CarPlay receiver started pid=<PID> phase=VEHICLE_BT transport=none frames=0
+  bash "$B/check.sh" front && echo FRONT_OK || echo FRONT_FAIL
+  bash "$B/check.sh" radio
+  grep -aE 'carplay-d v|Step 2 |passive listener only' /var/log/carplay/current | tail -n 10
+  # 期望 v1.0.2+qca.8.2.1
+
+ 6  验车（D 挡也应可点）
+ ----------------------
+  nsenter --net=/var/run/netns/chromium curl -q --noproxy '*' -sS --max-time 3 \
+    http://127.0.0.1:49530/api/status | \
+    jq '{version,phase,transport:.connected_transport,audio:.cabin.audio,
+         route:.cabin.media_route,written:.cabin.media_blocks_written}'
+  # 期望 version=1.0.2+qca.8.2.1
+
+ 7  音乐出声确认（关键，来自 README.txt）
+ ---------------------------------------
+# 歌曲进度正在走时，执行以下一行，比较两次输出：
+for i in 1 2; do
+  nsenter --net=/var/run/netns/chromium curl -fsS --max-time 3 \
+    http://127.0.0.1:49530/api/status | \
+    jq -c '{version,decoded:.audio.pcm_blocks,route:.cabin.media_route,
+            written:.cabin.media_blocks_written,audio:.cabin.audio}'
+  sleep 2
+done
+
+# 判读：
+#   version 应为 1.0.2+qca.8.2.1
+#   route=owned    已申请车内音乐路由
+#   route=shared   复用已有音乐路由
+#   written（media_blocks_written）应随音乐播放增加
+#       该计数只在整块音乐 PCM 写入 aplay 输入管道后增加，不计导航提示音
+#   decoded（audio.pcm_blocks）是所有音频的累计解码块数，和 written 不必相等
+#   该计数无法证明扬声器最终出声
+#
+# 若仍无声，保留两次结果，看 route / audio 值：
+#   busy              还有优先音频或路由冲突
+#   call              正在通话
+#   focus_unavailable 没读到有效的原车状态
+#   music_active      原车音乐仍在播放
+#   fallback          原车通道失败后回到了网页
+# 不要手动关闭铃声、紧急提示或通话通道。
+
+ 8  收尾
+ -------
+   · 重新打开 CarPlay 页面，在日志页确认「原车声道」已开启（该开关默认关闭）
+   · 播放一首歌 → 按第 7 步验证
+   · 清理暂存：rm -rf /var/car-menu/stage-v821
+   · 网页仍显示 8.1，以 --version 或 /api/status 的 version 为准
+
+ 回退 / 注意
+ -----------
+ · 本包不备份。若要回 8.2：用 car-play-real-8.2-qca.zip 里的 carplay-d
+   （SHA 49b7ab96…6566fc，35,097,424 B）按第 4 步换回，再 start.sh。
+ · 不用重启 QtCar（README 已确认）；不改 QtCar 侧任何文件。
+ · 改完不涉及 bind 挂载；不需要 sv restart 任何服务（走 start.sh/stop.sh）。
+
+ 附：版本链
+ ---------
+   8.1 → carplay-d 61bdc3d1…  34,943,328 B  1.0.2+qca.8.1
+   8.2 → carplay-d 49b7ab96…  35,097,424 B  1.0.2+qca.8.2  （音频修复第 1 版）
+   8.2.1 → carplay-d d6bb6742… 35,099,368 B  1.0.2+qca.8.2.1（本包，音乐无声修复）

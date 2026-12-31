@@ -50,7 +50,7 @@ public static class Backend
         catch (Exception ex) { return (1, ex.Message); }
     }
 
-    public static (int code, string output) RunPython(string script, string args = "")
+    public static (int code, string output) RunPython(string script, string args = "", int timeoutMs = 120000)
     {
         var psi = new ProcessStartInfo
         {
@@ -69,9 +69,15 @@ public static class Backend
             psi.EnvironmentVariables["PYTHONUTF8"] = "1";
             psi.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
             using var p = Process.Start(psi)!;
-            string o = p.StandardOutput.ReadToEnd();
-            string e = p.StandardError.ReadToEnd();
-            p.WaitForExit(60000);
+            var oTask = p.StandardOutput.ReadToEndAsync();
+            var eTask = p.StandardError.ReadToEndAsync();
+            if (!p.WaitForExit(timeoutMs))
+            {
+                try { p.Kill(true); } catch { }
+                return (124, "执行超时");
+            }
+            string o = oTask.Result;
+            string e = eTask.Result;
             return (p.ExitCode, string.IsNullOrWhiteSpace(o) ? e : o);
         }
         catch (Exception ex) { return (1, ex.Message); }

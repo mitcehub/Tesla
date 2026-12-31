@@ -1,0 +1,2 @@
+58713370a9e0cb839f1b367f1e3abb58a1e5965d8cf69270b97afd912bacc3ea  TeslaRootSSH-win-x64.zip
+9d031752416f23a8b3f2a04060cee46f79782a52b13ad1fa9b2c5fce6a6dac65  Tesla-Root-SSH.dmg

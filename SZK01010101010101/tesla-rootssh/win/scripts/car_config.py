@@ -11,6 +11,7 @@
 """
 import os
 import sys
+import re
 import json
 import csv
 import subprocess
@@ -85,18 +86,31 @@ def load_catalog():
 
 
 def parse_ldvs(text):
-    """ldvs 输出解析：优先 key=value 每行；忽略含空白的噪声行。"""
+    """ldvs 输出解析：兼容两种格式 —— CSV（`Name,Value` 表头 + `key,value` 每行）
+    与旧的 key=value。2026.26.200.11 fsd-cn 构建的 ldvs 输出是 CSV（6036 行），
+    旧实现只认 `=` 会把绝大多数键丢掉、回落到 catalog 默认值。
+    """
     vals = {}
     for line in text.splitlines():
         line = line.strip()
-        if not line or "=" not in line:
+        if not line:
             continue
-        k, _, v = line.partition("=")
-        k = k.strip()
-        v = v.strip()
-        if not k or " " in k:
+        # 新版车机的 ldvs 会先输出 Name,Value 表头；数据行以首个逗号
+        # 分隔键和值（值自身可能包含逗号、等号或空格），key 含空白/等号
+        # 视为噪声行跳过。旧版本仍可能只输出 key=value，保留兼容分支。
+        if re.fullmatch(r"Name\s*,\s*Value", line, flags=re.IGNORECASE):
             continue
-        vals[k] = v
+        if "," in line:
+            k, _, v = line.partition(",")
+            k, v = k.strip(), v.strip()
+            if k and not any(ch.isspace() for ch in k) and "=" not in k:
+                vals[k] = v
+                continue
+        if "=" in line:
+            k, _, v = line.partition("=")
+            k, v = k.strip(), v.strip()
+            if k and not any(ch.isspace() for ch in k):
+                vals[k] = v
     return vals
 
 
@@ -149,10 +163,18 @@ def log_change(key, old, new, ok, note=""):
                     key, old, new, "ok" if ok else "fail", note])
 
 
+_BOOL_TRUE = frozenset(("true", "1", "on", "yes", "开"))
+_BOOL_FALSE = frozenset(("false", "0", "off", "no", "关"))
+
+
 def _bool_same(a, b):
-    def norm(x):
-        return str(x).strip().lower() in ("true", "1", "on", "yes", "开")
-    return norm(a) == norm(b)
+    sa = str(a).strip().lower()
+    sb = str(b).strip().lower()
+    a_bool = sa in _BOOL_TRUE or sa in _BOOL_FALSE
+    b_bool = sb in _BOOL_TRUE or sb in _BOOL_FALSE
+    if a_bool and b_bool:
+        return (sa in _BOOL_TRUE) == (sb in _BOOL_TRUE)
+    return str(a).strip() == str(b).strip()
 
 
 def write_item(key, value):
@@ -197,20 +219,36 @@ def dump():
     out = []
     editable = 0
     changed = 0
+    live_missing = 0
     for it in items:
         k = it["key"]
-        cur = (live or {}).get(k, it["default"])
+        missing = False
+        if live is not None and k in live:
+            cur = live[k]
+            src = "live"
+        else:
+            cur = it["default"]
+            if live is not None:
+                # 车机 ldvs 里没有这个键（如 fsd-cn 缺 20 个 catalog 键）：
+                # current 回落为 catalog 默认值，但必须明确标记，不伪装成车机实测值
+                missing = True
+                src = "default"
+                live_missing += 1
+            else:
+                src = "offline"
         ini = initial.get(k, None)
-        is_changed = (ini is not None and cur != "" and not _bool_same(cur, ini)
+        is_changed = (ini is not None and not missing and cur != "" and not _bool_same(cur, ini)
                       and str(cur).strip() != str(ini).strip())
         if is_changed:
             changed += 1
         editable += 1
         out.append(dict(key=k, kind=it["kind"], module=it["module"], desc=it["desc"],
                         default=it["default"], current=cur, initial=ini,
-                        changed=is_changed, editable=True))
+                        changed=is_changed, editable=True,
+                        live_missing=missing, source=src))
     return dict(tunnel=up, offline=(live is None), error=err,
-                total=len(items), editable=editable, changed=changed, items=out)
+                total=len(items), editable=editable, changed=changed,
+                live_missing=live_missing, items=out)
 
 
 def export_csv(path):
@@ -218,11 +256,13 @@ def export_csv(path):
     ensure_backup()
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
-        w.writerow(["可改", "原始键名", "当前值", "初读值", "中文说明", "模块", "类别"])
+        w.writerow(["可改", "原始键名", "当前值", "初读值", "中文说明", "模块", "类别", "车机是否有此键"])
         for it in d["items"]:
             w.writerow(["是" if it["editable"] else "否", it["key"], it["current"],
                         it["initial"] if it["initial"] is not None else "",
-                        it["desc"], it["module"], it["kind"]])
+                        it["desc"], it["module"], it["kind"],
+                        "含默认值（本构建无此键）" if it.get("live_missing")
+                        else ("-" if it.get("source") == "offline" else "是")])
     return dict(ok=True, path=path, count=len(d["items"]))
 
 

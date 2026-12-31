@@ -18,6 +18,7 @@ import sys
 import os
 import json
 import glob
+import time
 
 import usbdisk
 from netinfo import pc_ips
@@ -43,27 +44,29 @@ def list_disks():
     for n in nodes:
         try:
             info = usbdisk.disk_info(n)
+            bps = info['bps'] or 512
+            _, _, lba = usbdisk._payload_offset(info['total_bytes'], bps)
             res.append(dict(device=info['node'], model=info['model'],
                             sectors=info['sectors'],
                             size_gb=round(info['total_bytes'] / 1e9, 1),
-                            bps=info['bps'], lba=info['sectors'] - 2))
+                            bps=bps, lba=lba))
         except Exception as e:
             res.append(dict(device=n, error=str(e)))
     return res
 
 
 def inspect(dev, lba=None):
-    info = usbdisk.disk_info(dev)
+    data, info, real_lba = usbdisk.read_payload(dev)
     if lba is None:
-        lba = info['sectors'] - 2
-    data = usbdisk.read_sector(dev, lba)
+        lba = real_lba
     has_cmd = b'E:REMOVE_CMD=' in data
     cmd = ''
     if has_cmd:
         cmd = data.split(b'E:REMOVE_CMD=', 1)[1].split(b'\n', 1)[0].decode('utf-8', 'replace')
     empty = all(b == 0 for b in data)
     return dict(device=info['node'], model=info['model'], lba=lba,
-                total_sectors=info['sectors'], has_cmd=has_cmd, empty=empty,
+                total_sectors=info['sectors'], bps=info['bps'],
+                has_cmd=has_cmd, empty=empty,
                 cmd=cmd, hex=' '.join('%02x' % b for b in data[:128]))
 
 
@@ -78,8 +81,37 @@ def restore(dev, bak=None):
     if not path or not os.path.exists(path):
         return dict(ok=False, msg='没有找到该盘的扇区备份')
     data = open(path, 'rb').read()
-    lba = usbdisk.restore_sector(dev, data)
-    return dict(ok=True, lba=lba, backup=path)
+    try:
+        lba = usbdisk.restore_sector(dev, data)
+        return dict(ok=True, lba=lba, backup=path)
+    except PermissionError as e:
+        return dict(ok=False, msg='写盘被内核拒绝：%s' % (str(e) or '权限不足'))
+    except Exception as e:
+        return dict(ok=False, msg=str(e))
+
+
+def diagnose(dev):
+    """写盘可行性诊断：设备属性、挂载状态、两条写路径是否可打开。"""
+    try:
+        return dict(ok=True, **usbdisk.diagnose(dev))
+    except Exception as e:
+        return dict(ok=False, msg=str(e))
+
+
+def _write_diag_log(dev, exc):
+    """把完整诊断落到日志，避免 GUI 截断后看不到关键字段。
+    写在与脚本同目录，root 与普通用户都可达，也方便 tail 查看。"""
+    try:
+        d = diagnose(dev)
+        d['error'] = str(exc)
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                         'usb_diag_%s_%s.log'
+                         % (str(dev).split('/')[-1], time.strftime('%Y%m%d_%H%M%S')))
+        with open(p, 'w', encoding='utf-8') as f:
+            json.dump(d, f, ensure_ascii=False, indent=2)
+        return p
+    except Exception:
+        return ''
 
 
 def make_tail(dev, ips, yes):
@@ -87,13 +119,15 @@ def make_tail(dev, ips, yes):
         return dict(ok=False, msg='需要 --yes 确认')
     if not ips:
         return dict(ok=False, msg='没有候选 IP')
-    sec = usbdisk.build_payload_sector(trigger_cmd(ips).encode())
     try:
         r = usbdisk.write_tail(dev, trigger_cmd(ips).encode())
         return dict(ok=True, lba=r['lba'], backup=r['backup'],
-                    model=r['info']['model'], sectors=r['info']['sectors'])
-    except PermissionError:
-        return dict(ok=False, msg='需要管理员权限写盘')
+                    model=r['info']['model'], sectors=r['info']['sectors'],
+                    unmounted=r.get('unmounted') or [])
+    except PermissionError as e:
+        log = _write_diag_log(dev, e)
+        return dict(ok=False, msg=str(e) or '权限不足',
+                    diag_log=log, euid=os.geteuid())
     except Exception as e:
         return dict(ok=False, msg=str(e))
 
@@ -102,6 +136,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--info', action='store_true')
     ap.add_argument('--inspect', metavar='DEV')
+    ap.add_argument('--diag', metavar='DEV')
     ap.add_argument('--restore', metavar='DEV')
     ap.add_argument('--bak')
     ap.add_argument('--device', metavar='DEV')
@@ -117,6 +152,8 @@ def main():
         print(json.dumps(list_disks(), ensure_ascii=False)); return
     if a.inspect:
         print(json.dumps(inspect(a.inspect, a.lba), ensure_ascii=False)); return
+    if a.diag:
+        print(json.dumps(diagnose(a.diag), ensure_ascii=False)); return
     if a.restore:
         print(json.dumps(restore(a.restore, a.bak), ensure_ascii=False)); return
     if a.device:

@@ -569,7 +569,6 @@ static void cancel_touch(View *v) {
     v->settings_action = SETTINGS_NONE;
     if (!v->fingers[0].pressed && !v->fingers[1].pressed) return;
     v->fingers[0].pressed = v->fingers[1].pressed = false;
-    // Also used by the supervisor when the viewer is restarted.
     printf("cancel %d %d\n", v->fingers[0].x, v->fingers[0].y);
     if (v->demo) chart(v);
 }
@@ -642,7 +641,7 @@ static void report_native_viewport(const View *v) {
 }
 
 // Native QtCar reports the visible content area in local coordinates.
-// Before the adapter binds, use the supervisor's initial size.
+// Before the adapter binds, use the initial window size.
 static void read_native_layout(View *v, bool initial) {
     Atom type;
     int format;
@@ -1071,8 +1070,7 @@ static int run(View *v, Atom close_atom, Atom protocols, Atom input) {
     CarplayDecoder incoming_decoder = CARPLAY_DECODE_UNKNOWN;
     CarplayCodec incoming_codec = CARPLAY_CODEC_UNKNOWN;
     bool incoming_compact = false, incoming_status = false;
-    // On a viewer restart the supervisor may replay a tagged first frame
-    // negotiated by the previous viewer before this one publishes a surface.
+    // The receiver can send a tagged status frame before the first surface.
     const char *mode = getenv("ALLPLAY_RAW_TIMING");
     bool raw_timing = v->qtcar_native && mode && !strcmp(mode, "1");
     bool timed = false, fresh = false;

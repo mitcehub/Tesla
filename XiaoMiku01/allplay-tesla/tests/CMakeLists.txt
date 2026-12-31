@@ -250,6 +250,8 @@ endif()
 # Integration helpers need a sample stream, display or a separate test driver.
 add_executable(fake_phone "${tools}/fake_phone.cpp")
 target_link_libraries(fake_phone PRIVATE allplay_core PkgConfig::OPUS)
+# The isolated QEMU/preview harness has no runit or privileged service.
+add_executable(carplay-supervisor "${src}/supervisor/carplay_supervisor.c")
 add_executable(carplay-demo "${lab}/carplay_demo.c")
 target_link_libraries(carplay-demo PRIVATE PkgConfig::CAIRO m)
 add_executable(test-microphone test_microphone.cpp "${receiver}/microphone.cpp"
@@ -265,6 +267,10 @@ add_executable(test-receiver-touch "${platform}/posix/net_loopback.cpp"
 target_compile_definitions(test-receiver-touch PRIVATE ALLPLAY_RECEIVER_TOUCH_TEST)
 target_link_libraries(test-receiver-touch PRIVATE app_icon allplay_audio vehicle_inputs native_video
     PkgConfig::CAIRO PkgConfig::PLAYBACK)
+
+add_test(NAME media-service COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/test_media_service.py"
+    "$<TARGET_FILE:test-receiver-touch>")
+set_tests_properties(media-service PROPERTIES TIMEOUT 20)
 
 # Legacy test target, kept outside the production output directory.
 add_custom_target(airplay-rx-test

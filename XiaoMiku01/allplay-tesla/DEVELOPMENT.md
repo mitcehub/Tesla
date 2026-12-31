@@ -2,7 +2,7 @@
 
 面向需要编译、调试或修改 allplay-tesla 的开发者。安装和使用见 [README](README.md)，版本相关的偏移量和 Build ID 见 [OFFSETS.md](OFFSETS.md)。
 
-编译和单元测试都可以在本地完成，不需要连接车辆或手机。
+编译和单元测试都可以在本地完成，不需要连接车辆或手机。排查运行问题时可先看[启动进程与职责](#启动进程与职责)。
 
 ## 2026.2.11 已注册界面
 
@@ -119,6 +119,19 @@ cmake --install build/hosted-2026.2.11 --prefix "$PWD/build/hosted-2026.2.11/pac
 
 运行 `ctest --test-dir build -R '^(allplay-layout|audio-route)$' --output-on-failure` 检查布局与音频路由。用 `tests/test_allplay_native.sh --qtcar` 在 200.11 隔离宿主检查方向盘提醒、前撞通知增删和 1920 → 1180 → 1920 的窗口变化。测试进程在插件绑定前后调用原厂 `ForwardCollisionChime` 和 `QtCarSceneAudio`，在音频服务入口记录请求，核对前车预警、连续播放、单次播放和显式停止的顺序，确保窗口切换未额外停止蜂鸣。该测试不连接扬声器，无法验证最终出声和音量。
 
+## 2026.26.300.12 完整包
+
+使用 CN 版 2026.26.300.12 的 [布局](cmake/2026.26.300.12/qtcar.layout)、[Build ID](cmake/2026.26.300.12/qtcar.buildids) 和 [AppBox 偏移](cmake/2026.26.300.12/qtcar.appbox)，构建方式与完整包相同，Qt 头文件仍为 4.8.7。
+
+```sh
+QT4_INCLUDE=/path/to/qt4 ./scripts/build.sh --native --test --build-dir 300-2026.26.300.12 \
+    -DALLPLAY_QTCAR_PROFILE=2026.26.300.12
+```
+
+- 三个宿主库的 Build ID 与 200.11 不同。`libc.so.6` 与 200.11 字节相同，`dlopen` 和 `dlerror` 仍为 `0x8f720` 和 `0x8efc0`。
+- `allplay_schedule` 是本次构建的 `allplay_sched4.so` 导出地址（当前为 `0x2770`），编译后由 [VerifyAppBoxSchedule.cmake](cmake/VerifyAppBoxSchedule.cmake) 核对。更换工具链、源码或 moc 输出后须重新构建确认。
+- 安装树在 `compatibility/2026.26.300.12/` 保留三份配置，并像默认完整包一样安装 `inject/`、`restart_media.sh` 和身份文件。
+
 ## 构建环境
 
 目标平台为 Linux x86-64，参考固件为 QtCar 2026.26.200.11。
@@ -158,7 +171,7 @@ DLNA 控制服务用 Expat 解析 SOAP XML。构建镜像安装 `libexpat1-dev`�
 # 完整构建，输出到 build/release/
 ./scripts/build.sh
 
-# 只编译五个可执行程序，无需 Qt，输出到 build/no-plugin/
+# 只编译四个可执行程序，无需 Qt，输出到 build/no-plugin/
 ./scripts/build.sh --no-plugin
 
 # 在 build/tests/ 编译并运行 CTest
@@ -173,22 +186,21 @@ DLNA 控制服务用 Expat 解析 SOAP XML。构建镜像安装 `libexpat1-dev`�
 
 测试程序在所选目录的 `tests/bin/` 下。[固件集成测试](tests/test_allplay_native.sh)单独使用 `build/integration/`，需要匹配版本的运行库和测试资源。
 
-原生 QtCar 模式使用 `--qtcar-native`。`carplay-supervisor` 选择 `QTCAR_NATIVE` 模式并将该参数传给 `carplay-view`。插件使用编译宏 `ALLPLAY_QTCAR_NATIVE`。
+原生 QtCar 模式由 `allplay-rootd --service` 向 `carplay-view` 传递 `--qtcar-native`。插件使用编译宏 `ALLPLAY_QTCAR_NATIVE`。
 
 ## 构建产物
 
 | 产物 | 源码 | 用途 |
 | --- | --- | --- |
-| `build/release/bin/allplay-rootd` | [src/rootd](src/rootd/) | 蓝牙、热点和设备管理 |
+| `build/release/bin/allplay-rootd` | [src/rootd](src/rootd/) | runit 服务主进程、蓝牙、热点和设备管理 |
 | `build/release/bin/allplay-usb` | [src/usb](src/usb/) | 独立的静态程序，导出固件信息和日志 |
 | `build/release/bin/carplay-allplay` | [src/receiver](src/receiver/) | 接收投屏、解码和音频处理 |
-| `build/release/bin/carplay-supervisor` | [src/supervisor](src/supervisor/) | 管理接收进程和显示进程 |
 | `build/release/bin/carplay-view` | [src/view](src/view/) | X11 显示、触摸和设置界面 |
 | `build/release/apps/AllPlayView/libAllPlayView.so` | [src/plugin](src/plugin/) | 通过宿主的 `LoadPlugin` 接口创建界面 |
 | `build/release/inject/ptrace_call` | [special/appbox-inject](special/appbox-inject/) | 远程调用 QtCar 的 `dlopen` |
 | `build/release/inject/allplay_sched4.so` | [special/appbox-inject](special/appbox-inject/) | 向应用栏注册 AllPlay |
 
-`allplay-rootd` 在每次 QtCar 启动后调用 `inject/` 中的两个文件，把 AllPlay 注册到应用栏。
+完整包由 `allplay-rootd` 跟踪 QtCar 的 PID，按需注册应用栏入口。已注册界面版由宿主负责注册。
 
 重启 `rootd` 时，QtCar 可能仍在运行。为避免重复加载启动器导致 QtCar 崩溃，`qtcar_tick` 首次识别进程时检查 `/proc/<pid>/maps`。如果已有 `allplay_sched4.so`，日志会显示 `already has the AllPlay launcher; skipping reinjection`。新启动的 QtCar 仍按原流程等待 8 秒后加载。
 
@@ -202,15 +214,16 @@ AllPlayView 绑定窗口后，在 Qt 主线程上每 5 秒检查一次启动器�
 
 ### 发布包
 
-`cmake --install` 生成的目录结构如下，打包命令见 [README](README.md#2-打包)。
+`cmake --install` 生成的默认完整包目录结构如下，打包命令见 [README](README.md#2-打包)。
 
 ```text
 allplay-tesla/
-├── restart_media.sh          来自 special/legacy/
-├── bin/                      五个可执行程序
-├── apps/AllPlayView/         插件、app.conf 和图标
-├── inject/                   ptrace_call 和 allplay_sched4.so
-└── identity/                 可选，包含 identity.pk8 和 certificate.p7b
+├── restart_media.sh                来自 special/legacy/
+├── PROC_ICE_X_REBOOT.py            Odin 任务定义
+├── bin/                            四个可执行程序
+├── apps/AllPlayView/               插件、app.conf 和图标
+├── inject/                         ptrace_call 和 allplay_sched4.so
+└── identity/                       可选，包含 identity.pk8 和 certificate.p7b
 ```
 
 [InstallIdentity.cmake](cmake/InstallIdentity.cmake) 在安装时检查项目根目录的 `identity/`。默认仅在两个文件齐全时成对安装，权限为 `0600`。缺少任意一份时，安装仍可完成，并清理目标包里旧的这两个文件。源文件不受影响。编译过程无需身份文件。`phone-state/` 和 `wired-pair/` 是运行时创建的配对状态，不进入发布包。
@@ -218,6 +231,68 @@ allplay-tesla/
 即使源码目录里有身份文件，也可在安装时明确排除。Linux 下运行 `ALLPLAY_SKIP_IDENTITY=1 cmake --install build/release --prefix dist/allplay-tesla`。使用 README 中的 Docker 命令时，给 `docker run` 加上 `-e ALLPLAY_SKIP_IDENTITY=1`。升级时直接覆盖车机目录可能保留旧文件，发布包的清理只作用于本次安装目标。
 
 ## 运行机制
+
+### 启动进程与职责
+
+`default` 和 `2026.2.11-full` 完整包只注册 **一个 runit 服务 `allplay`**。它包含四个项目常驻进程，由系统的 `runsv` 直接管理前台主进程 `allplay-rootd`。
+
+```text
+runsvdir -P /service                 系统
+└── runsv allplay                    系统
+    └── allplay-rootd --service      root
+        ├── allplay-usb              root
+        ├── carplay-allplay --service  tesla
+        └── carplay-view             tesla
+```
+
+| 常驻进程 | 职责 | 日志 |
+| --- | --- | --- |
+| [allplay-rootd](src/rootd/allplay_rootd.c) | 启停并回收三个子进程，管理蓝牙配对与重连、iAP2、MFi、热点、防火墙、SIM 共享、QtCar 注册及系统级设置。 | `rootd.log` |
+| [allplay-usb](src/usb/allplay_usb.c) | 每 5 秒扫描已挂载的可写 U 盘，导出固件资料和日志。 | `/run/allplay-usb.log` |
+| [carplay-allplay](src/receiver/receiver.cpp) | 监听 TCP 7000，处理 CarPlay／AirPlay 会话、音视频、麦克风、触摸与按键回传、驻车播放和 DLNA。 | `media.log` |
+| [carplay-view](src/view/carplay_view.c) | 创建 X11 离屏窗口，合成画面和设置页，处理触摸、布局和显示心跳。 | `media.log` |
+
+相对路径均在 `/tmp/allplay-tesla/` 下。部署过程看 `restart_media.log`。查看服务时先确认 runit 主进程 PID 和首帧就绪记录的第一列相同，后三列依次为 USB、接收器和视图 PID。
+
+```sh
+sv status /run/allplay-tesla/sv/allplay
+cat /run/allplay-tesla/sv/allplay/supervise/pid
+cat /run/allplay-tesla/ready
+```
+
+**注册和升级**
+
+[启动脚本](special/legacy/restart_media.sh)参考 [PlaidBox 的 runit 注册方法](https://github.com/jiahao2333/PlaidBox/blob/9f377e18915b51ab6e1a5579d69006dcccc736b2/realcar-appstore/bin/appstore-ctl.sh#L2193-L2257)，在 `/run/allplay-tesla/run-modes/` 保留各运行模式原有服务，向每个模式加入指向同一个 `sv/allplay` 目录的链接。只更新 `/run/runit/runsvdir/` 的运行时链接，保留当前和默认模式的选择。`/sbin/runmode_helper` 和原厂模式目录保持原样。系统 runit 不可用时脚本报错退出。
+
+服务目录中的 `supervise` 按系统惯例链接到 `/run/service/allplay/supervise`。在 2026.26.200.11 仿真环境中，直接在服务目录下创建 `supervise` 会使 `sv` 打开 `supervise/ok` 时报 `access denied`，即使 `runsv allplay` 已经运行。升级脚本迁移旧目录时保留原有锁和管道。若新旧两处都有独立的状态目录，脚本会停止并报告冲突。
+
+升级统一上传完整包后运行 `restart_media.sh`。脚本先检查文件和音频，再用 `sv` 整组停启。首次迁移会核对旧版由 PID 1 接管的进程路径并整体退出旧实例。脚本核对服务 PID、首帧、子进程归属、控制套接字、插件文件和 TCP 7000 后，才请求系统重启 QtCar。
+
+新服务就绪且 QtCar 重启成功后，脚本从 `/proc/self/mountinfo` 读取挂载点，逐层卸载目标为 `/sbin/runmode_helper` 的临时挂载，露出原厂文件。没有挂载时跳过，卸载失败时报告错误。原有白名单不再保留。可用 `awk '$5 == "/sbin/runmode_helper"' /proc/self/mountinfo` 验证，预期无输出。
+
+**故障恢复与通信**
+
+- [服务管理线程](src/rootd/rootd_service.c)先启动 USB，等 rootd 的控制和认证通道初始化完成后再启动媒体。媒体子进程降权到 tesla，保留 pipewire 和 audio 组。主进程异常退出时三个子进程随之退出，runit 重新拉起整个服务。正常停止服务时 rootd 负责回收子进程。
+- USB 退出后独立重试。视图退出时保留接收器和手机会话。接收器退出或连续 20 秒没有显示心跳时，重建两个媒体进程。连续失败的重试间隔从 1 秒倍增至最多 16 秒。子进程更换期间就绪记录暂时撤下。
+- 每次启动视图，rootd 用 `SCM_RIGHTS` 把新 Unix 流套接字的一端交给接收器。两端直接收发原始帧、触摸和布局事件。[硬解直显](src/receiver/native_video.cpp)仍使用 X11 Pixmap。换视图时接收器释放旧触点、图面和未写完的帧。单独的心跳管道只向 rootd 报告出帧。
+- rootd 通过 `/run/allplay-rootd.sock` 接收视图的控制请求和接收器的会话状态。接收器通过 `/run/allplay-rootd.mfi` 请求认证，视图通过 `/run/allplay-rootd.sim-info` 读取热点信息。
+- 系统进程 QtCar 加载 `allplay_sched4.so` 注册图标，加载 [libAllPlayView.so](src/plugin/carplay_qtcar.cpp) 嵌入离屏窗口并协调分屏、全屏和输入。插件与接收器通过[会话 D-Bus](src/common/vehicle_bus.cpp) 交换方向盘按键和车辆数据。两个模块都使用 QtCar 的 PID，日志见 `/var/log/qtcar/current`。
+
+**按需进程和系统服务**
+
+| 发起方 | 进程或命令 | 触发条件和职责 |
+| --- | --- | --- |
+| `allplay-rootd` | [ptrace_call](special/appbox-inject/ptrace_call.c) | 发现新 QtCar PID 且启动器尚未加载时，等待至少 8 秒再尝试注册，调用结束即退出。日志见 `rootd-inject.log`。 |
+| `allplay-rootd` | `bt-type`、`bt-power`、`lv`、`apparmor_parser`、`sv` | 蓝牙识别与恢复、系统策略加载、服务控制。按需操作原厂 `btd`、`qtcar-bluetooth`，切换重启任务时可能重启 `odin-engine`。 |
+| `allplay-rootd` | [ip、iptables、iw、wl、tcuctl](src/rootd/rootd_net.c) | 按硬件和开关查询或配置热点、路由、防火墙和流量共享。 |
+| `restart_media.sh` | `setsid`、`flock`、`sh`、`xpin`、`chpst` | 隔离启动会话、避免重复执行、准备权限和运行环境、切换用户。 |
+| `restart_media.sh` | `timeout`、`pw-cli`、`audioctl`、`pgrep`、`cmp`、`ss`、`sv` | 预检音频、核对进程与插件、检查监听端口、请求系统重启 QtCar。 |
+
+板载热点的 DHCP、MFi 服务和蓝牙 iAP2 在 rootd 内运行。DLNA、驻车播放器、媒体代理、FFmpeg 解码和音频处理在接收器内运行。BlueZ、ConnMan、wpa_supplicant、PipeWire、audiod、X11 和 D-Bus 由系统提供。包中的 `PROC_ICE_X_REBOOT.py` 由 Odin 使用，启动脚本不会单独运行它。
+
+`2026.2.11` 已注册界面版保留四个运行程序，启动与应用注册由宿主安排，不含 `restart_media.sh` 和 `inject/`。`carplay-supervisor` 仅供 QEMU 和预览测试使用，发布包不安装它。
+
+本地用 `ctest --test-dir build/tests -R "^(usb-startup|media-service|usb-worker)$" --output-on-failure` 检查单服务注册、重复升级、预检失败、SSH 断线、半帧断开后重连和 USB 导出。
 
 ### MFi 配件认证
 
@@ -235,7 +310,7 @@ allplay-tesla/
 
 ### U 盘诊断导出
 
-`restart_media.sh` 先记录本次启动日志并启动 `allplay-usb --background`，再检查其余程序和音频。直接启动 `allplay-rootd` 时也会在初始化 D-Bus 之前启动同目录的程序。`/run/allplay-usb.lock` 防止重复运行，`/run/allplay-usb.log` 记录导出结果。单独启动导出程序不需要 Qt、音频或蓝牙服务。
+`allplay-usb` 在服务中始终以前台方式运行。首次部署若媒体预检失败，同一 `allplay` 服务可只运行 USB 诊断，升级脚本会返回失败。已有服务的升级预检失败时保留原服务。`/run/allplay-usb.lock` 防止重复运行，`/run/allplay-usb.log` 记录导出结果。单独启动导出程序不需要 Qt、音频或蓝牙服务。
 
 每 5 秒检查系统已挂载的可写 USB 卷，包括 TeslaCam 盘，跳过临时、格式化和更新挂载。每个卷根目录的 `allplay-debug/` 约需 106 MiB，日志另占空间。QtCar 日志可能含个人信息，请只接入可信的 U 盘。
 
@@ -243,7 +318,7 @@ allplay-tesla/
 | --- | --- |
 | `manifest.json` | CPU 型号和架构、内核、固件版本、地区、平台、变体、构建时间、发布范围、Qt 版本，以及 `/etc/customer-version`、`customerVersion.txt` 和 `version.txt` 的原文 |
 | 二进制文件和 `SHA256SUMS` | `QtCar`、`libQtCarGUI`、`libQtCarUIFramework`、`libQtCore` 和 `libc.so.6` 的实际文件。清单中有源路径、大小和 SHA-256 |
-| `logs/*.log` | `/tmp/allplay-tesla/` 顶层当前日志，包括 `restart_media.log`、`rootd.log`、`rootd-inject.log`、`supervisor.log`，以及 `/run/allplay-usb.log` |
+| `logs/*.log` | `/tmp/allplay-tesla/` 顶层当前日志，包括 `restart_media.log`、`rootd.log`、`rootd-inject.log`、`media.log`，以及 `/run/allplay-usb.log` |
 | `logs/bluetooth.log` | 前后排 HCI、驱动、USB 厂商号、产品号和设备修订号，原厂服务报告的硬件和软件版本，AllPlay 当前选卡、广播状态及前排补丁和回退信息 |
 | `logs/qtcar.log` | 整份 `/var/log/qtcar/current`，不收集轮转归档 |
 
@@ -354,7 +429,7 @@ front Bluetooth: recovery verification attempt=1/2 result=warm
 
 仅在前排 `bluez-tcu` 补丁匹配、广播正常且空闲时执行。原厂和 BlueZ 必须确认相同控制器、同一部唯一的已配对且已信任手机，BlueZ 还须确认绑定、手机类别、iAP 服务和阻止状态。若有其他前排设备则跳过，避免影响同类设备。向原厂唯一总线名请求 `setIncomingConnectionMode("phone", true)`，由原厂决定是否放行。rootd 不写 `Blocked`、`Trusted` 或配对库。关闭时仅在原控制器、原服务和原手机仍可核实并空闲时释放接入模式。
 
-运行 `ctest -R 'rootd-(adapter-bus|front-guard|front-idle|reconnect|front-store|pairing|wifi)' --output-on-failure`。`rootd-front-idle` 回放脱敏后的三个原厂组件的日志，`rootd-reconnect` 用私有总线验证同一对象和信号归属。远端在 `rootd.log` 核对 `incoming phone mode trigger=display-off`、受理结果和后续 `blocked=no`。手动断开时检查 `keeping phone blocked`，确认没有发起接入请求。热点和接收器就绪后核对 `requesting paired phone iAP2 service`。分别确认 `Connected=true`、`ServicesResolved=true`、端口 7000 已连接及 `supervisor.log` 有可见视频帧。
+运行 `ctest -R 'rootd-(adapter-bus|front-guard|front-idle|reconnect|front-store|pairing|wifi)' --output-on-failure`。`rootd-front-idle` 回放脱敏后的三个原厂组件的日志，`rootd-reconnect` 用私有总线验证同一对象和信号归属。远端在 `rootd.log` 核对 `incoming phone mode trigger=display-off`、受理结果和后续 `blocked=no`。手动断开时检查 `keeping phone blocked`，确认没有发起接入请求。热点和接收器就绪后核对 `requesting paired phone iAP2 service`。分别确认 `Connected=true`、`ServicesResolved=true`、端口 7000 已连接及 `media.log` 有可见视频帧。
 
 2026-12-25 在 CN 2026.26.200.11、前排 `hci0`、补丁 `0x4D41` 下，旧配对从已阻止恢复到原厂电话、媒体连接及 CarPlay 显示。配对设备标识和 Synergy 配对文件校验一致。本次未强制触发固件冷启动。部署期间原 QtCar 进程在启动器再次加载时发生一次 SIGSEGV，系统自动重启界面后恢复，原厂蓝牙进程未重启。
 
@@ -510,7 +585,7 @@ BCM4359 验收时，`iw dev allplayap0 station dump` 可能为空。用 `wl -i a
 
 顶栏的 `ScheduleStatusBarItem` 用同一个 `ButtonView` 显示闹钟和下载箭头。插件优先在当前顶栏的 `StatusBarNearLayout` 按名称定位直属按钮，也能按 `StatusIcon` 绑定的 `SCHEDULE_statusIcon` 数据源查找。图标 1、2 分别为未预约和已预约的闹钟。若强制状态暂时未知，只有 `GUI_softwareUpdateAvailable` 明确为真才隐藏闹钟，仍保留弹窗。图标 3、4 为下载和等待 Wi-Fi，仅在更新可关闭且地图和游戏更新标志均为假时隐藏。强制更新、预约管理界面和安装倒计时保持原样。
 
-升级时一起替换 `carplay-view` 和 `libAllPlayView.so`，确认车机界面已加载新插件。查看 `/tmp/allplay-tesla/supervisor.log` 中的 `[AllPlayOTA]`。显示进程启动时记录 `viewer ready`，插件回报变化时记录开关来源、图标编号、强制状态、按钮可见性和弹窗屏蔽决策。插件现在只接受显示进程转发的 `source=viewer`，`button=missing` 表示未找到目标按钮。隔离验证时保留顶栏的两层容器，让显示进程读取模拟状态，确认转发可用时能隐藏和恢复按钮，并确认插件进程没有读取 `/run/allplay-rootd.state`。
+升级时一起替换 `carplay-view` 和 `libAllPlayView.so`，确认车机界面已加载新插件。查看 `/tmp/allplay-tesla/media.log` 中的 `[AllPlayOTA]`。显示进程启动时记录 `viewer ready`，插件回报变化时记录开关来源、图标编号、强制状态、按钮可见性和弹窗屏蔽决策。插件现在只接受显示进程转发的 `source=viewer`，`button=missing` 表示未找到目标按钮。隔离验证时保留顶栏的两层容器，让显示进程读取模拟状态，确认转发可用时能隐藏和恢复按钮，并确认插件进程没有读取 `/run/allplay-rootd.state`。
 
 监听图标索引和按钮本身的可见性变化，使用 `QPointer` 跟踪按钮重建。解除屏蔽或卸载插件时，仅对自己隐藏的按钮按原厂规则恢复显示，要求当前图标索引大于零且控制面板未打开。隔离验证时在原厂 `StatusBarView` 注册 `ScheduleStatusBarItem`，切换更新状态和屏蔽开关，用 `DisplayDevice::viewAtPoint` 检查按钮中心的触摸命中。还需验证更新结束后解除屏蔽不会留下空白按钮。
 
@@ -574,7 +649,7 @@ SSDP 组播仅开放目的地址 `239.255.255.250` 的 UDP 1900，出站源端�
 
 当驱动提供 HEVC Main 的解码入口，且系统 FFmpeg 支持 HEVC VA-API 时，接收器在 `/info` 顶层提供 `hevcInfo`。手机在 SETUP 中也提出 `hevc` 时，接收器将它加入 `enabledFeatures`。后续 `/info` 与本次协商一致。这两个字段的用法参考了 [Redline 的实测记录](https://dashboard-docs.redline-labs.com/design/carplay-port.html#hevc-2026-08-02)和 [xcertplay 的能力声明](https://github.com/shilapi/xcertplay/blob/master/shared/src/main/java/com/shilapi/xcertplay/airplay/AirPlayInfoPlist.kt)。
 
-排查时先看 `supervisor.log` 中的 `Screen HEVC offered`，再确认手机实际发来的配置。收到 `hvcC` 表示 H.265，收到 `avcC` 表示 H.264。首帧日志出现 `VAAPI HEVC active` 或 `VAAPI H.264 active` 即可确认硬解已经出帧。
+排查时先看 `media.log` 中的 `Screen HEVC offered`，再确认手机实际发来的配置。收到 `hvcC` 表示 H.265，收到 `avcC` 表示 H.264。首帧日志出现 `VAAPI HEVC active` 或 `VAAPI H.264 active` 即可确认硬解已经出帧。
 
 直显失败时先回读硬解帧。H.264 硬解失败后可用原有参数和关键帧恢复软解。HEVC 硬解失败后，接收器在下一次 `/feedback` 回应后关闭一次控制连接，让手机重新协商 H.264。重连会中断当前音视频，是否自动重连取决于手机。收到新的 `avcC` 前不会把 HEVC 数据送入 H.264 解码器。普通投屏的软解状态持续到接收器进程重启。驻车播放器保留独立的 VA-API 引用，仍要求硬解。
 
@@ -607,14 +682,14 @@ xvfb-run -a -s '-screen 0 1920x1200x24' python3 tests/test_carplay_view.py build
 
 ### 版本配套
 
-升级时请一起更新 `restart_media.sh`、`allplay-usb`、`allplay-rootd`、`carplay-allplay`、`carplay-supervisor` 和 `carplay-view`。原生模式下，接收器通过帧头或 X11 消息传递视频编码和解码方式。旧版 supervisor 不支持转发新的帧头标记。`allplay-rootd` 与 `allplay_sched4.so` 也必须来自同一次构建，原因见 [OFFSETS.md](OFFSETS.md)。
+升级时使用同一构建的完整包并运行 `restart_media.sh`。rootd、接收器和视图需要匹配的套接字协议和原始帧标记。`allplay-rootd` 与 `allplay_sched4.so` 也必须来自同一次构建，原因见 [OFFSETS.md](OFFSETS.md)。
 
 ## 代码结构
 
 | 目录 | 内容 |
 | --- | --- |
 | [core](core/) | CarPlay、AirPlay 和 iAP2 协议实现 |
-| [src](src/) | 五个可执行程序、插件，以及 [src/common](src/common/) 中的共享接口和车辆数据处理 |
+| [src](src/) | 四个可执行程序、插件，以及 [src/common](src/common/) 中的共享接口和车辆数据处理 |
 | [platform/posix](platform/posix/)、[host](host/) | 网络和媒体后端 |
 | [special](special/) | 应用栏注入和车机启动脚本 |
 | [cmake](cmake/) | QtCar 配置文件 `qtcar.layout`、`qtcar.appbox` 和 `qtcar.buildids` |
@@ -633,7 +708,7 @@ xvfb-run -a -s '-screen 0 1920x1200x24' python3 tests/test_carplay_view.py build
 
 收到 `bilibili://projection` 时，只有 DIDL-Lite 同时提供可用的标准 HTTP 视频资源才能播放。接收器不会把私有协议发给网络加载器。失败日志包括 UPnP 错误码、固定的原因分类和是否检测到公网媒体资源，不输出请求正文。
 
-排查 TV 投屏时，按顺序查看 `supervisor.log` 中的 `[DLNA] ready=1`、`ssdp_searches`、`http=description`、`http=SetAVTransportURI` 和 `http=Play`。设备缓存可能省略前几项。控制返回 200 表示命令已接受，播放成功还要检查 `[ParkVideo]` 的媒体加载、解码和显示帧数。
+排查 TV 投屏时，按顺序查看 `media.log` 中的 `[DLNA] ready=1`、`ssdp_searches`、`http=description`、`http=SetAVTransportURI` 和 `http=Play`。设备缓存可能省略前几项。控制返回 200 表示命令已接受，播放成功还要检查 `[ParkVideo]` 的媒体加载、解码和显示帧数。
 
 [ParkProtocol](src/common/park_protocol.cpp) 处理协商、队列、播放器控制和状态通知。启用驻车播放器时，在设备已有位图上增加视频、HLS 和 Video V2，编入代理传输的接收器还增加 bit 35。连接后第一次读取 `/info` 时车辆许可可能仍为假。只有实时车况与界面状态能授权播放，事件回执和媒体请求均无权改变许可。退出驻车、会话重建或更换条目会取消旧的资源请求。
 

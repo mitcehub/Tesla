@@ -356,7 +356,7 @@ def disk_info(dev: str) -> dict:
     total = int(pl.get('TotalSize') or pl.get('Size') or 0)
     bps = int(pl.get('DeviceBlockSize') or 512)
     model = pl.get('MediaName') or pl.get('IORegistryEntryName') or diskname
-    return dict(node='/dev/' + base, raw='/dev/' + base.replace('disk', 'rdisk'),
+    return dict(node='/dev/' + base, raw='/dev/' + diskname.replace('disk', 'rdisk', 1),
                 model=str(model).strip(), total_bytes=total, bps=bps,
                 sectors=total // 512)
 
@@ -367,36 +367,204 @@ def backup_root() -> str:
     return d
 
 
-def read_sector(dev: str, lba: int) -> bytes:
+def _payload_offset(total_bytes: int, bps: int):
+    """载荷落点：沿用「总扇区(512) - 2」语义，再对齐到设备真实扇区边界。
+    返回 (扇区偏移字节, 扇区内偏移, LBA)。"""
+    off = (total_bytes // 512 - 2) * 512
+    sector_off = off // bps * bps
+    return sector_off, off - sector_off, sector_off // bps
+
+
+def _mounted_volumes(diskname: str):
+    """列出挂在 diskN 上的、真正处于挂载状态的卷设备（从 mount 输出取，最贴近内核状态）。"""
+    out = _sp.run(['mount'], capture_output=True, text=True).stdout
+    vols = []
+    for line in out.splitlines():
+        if not line.startswith('/dev/'):
+            continue
+        node = line.split()[0]
+        if _re.match(r'/dev/%ss\d+' % _re.escape(diskname), node):
+            vols.append(node)
+    return vols
+
+
+def unmount_volumes(dev: str):
+    """把整盘写之前必须卸载该盘上的所有卷。
+    卷处于挂载状态时，即便 root 写 /dev/rdiskN 也会得到 EPERM（Operation not permitted），
+    表现为「需要管理员权限写盘」——那是内核拒绝，不是密码问题。"""
+    diskname = _base_disk(dev).replace('rdisk', 'disk')
+    before = _mounted_volumes(diskname)
+    r = _sp.run(['diskutil', 'unmountDisk', 'force', '/dev/' + diskname],
+                capture_output=True, text=True)
+    after = _mounted_volumes(diskname)
+    return dict(before=before, after=after,
+                rc=r.returncode,
+                msg=(r.stdout + r.stderr).strip())
+
+
+def read_payload(dev: str):
+    """读载荷所在的整个扇区，返回 (512 字节载荷区, 设备信息, LBA)。"""
     info = disk_info(dev)
+    bps = info['bps'] or 512
+    sector_off, in_sector, lba = _payload_offset(info['total_bytes'], bps)
     with open(info['raw'], 'rb') as f:
-        f.seek(lba * 512)
-        return f.read(512)
+        f.seek(sector_off)
+        buf = f.read(bps)
+    if len(buf) != bps:
+        raise IOError('读扇区失败（只读到 %d / %d 字节）' % (len(buf), bps))
+    return buf[in_sector:in_sector + 512], info, lba
+
+
+def disk_flags(dev: str) -> dict:
+    """从 diskutil info -plist 取可写性与设备类型，用于写盘前预检与失败诊断。"""
+    diskname = _base_disk(dev).replace('rdisk', 'disk')
+    out = _sp.run(['diskutil', 'info', '-plist', '/dev/' + diskname], capture_output=True)
+    try:
+        pl = _plist.loads(out.stdout)
+    except Exception:
+        return {}
+    keep = ('Writable', 'WritableMedia', 'WritableVolume', 'ReadOnlyMedia',
+            'ReadOnlyVolume', 'VirtualOrPhysical', 'RemovableMedia',
+            'Ejectable', 'Internal', 'DeviceBlockSize', 'TotalSize', 'MediaName',
+            'Content', 'TimeMachine', 'OSInternalMedia')
+    return {k: pl[k] for k in keep if k in pl}
+
+
+def open_disk_write(info: dict):
+    """打开整盘设备用于写入。
+    macOS 上 /dev/rdiskN（字符/raw）与 /dev/diskN（块/buffered）是两条独立路径，
+    某些 USB 桥接芯片、虚拟盘、或 4Kn 设备只允许其中一条可写，另一条直接 EPERM/EINVAL。
+    所以两条都试，成功即用。"""
+    errs = []
+    for path in (info['raw'], info['node']):
+        try:
+            f = open(path, 'r+b')
+            return f, path, errs
+        except OSError as e:
+            errs.append('%s -> %s(%s)' % (path, e.strerror or e, e.errno))
+    raise PermissionError('两条写盘路径都被拒绝：' + '；'.join(errs))
+
+
+def tcc_hint(euid: int, errs: dict) -> str:
+    """EPERM(1) 在 macOS 上有两种成因，euid 是决定性判据：
+    非 root 打开整盘设备本就返回 EPERM（不是 EACCES），root 则不该被拒。
+    所以 euid=0 仍 EPERM，只能是 TCC（完全磁盘访问）在内核层拦截。"""
+    if all(v == 'ok' for v in errs.values()):
+        return ''
+    if euid != 0:
+        return ('当前进程 euid=%d，不是 root。整盘设备写打开对非 root 一律返回 '
+                'EPERM(1)，请确认提权（输入管理员密码）这一步真的执行了' % euid)
+    return ('当前进程 euid=0（已是 root）却仍被 EPERM 拒绝，说明是 macOS 的 TCC 策略拦截，'
+            'root 不能绕过。解决：系统设置 → 隐私与安全性 → 完全磁盘访问，'
+            '添加 RootSSH.app 并勾选，然后完全退出 App 重开')
+
+
+def diagnose(dev: str) -> dict:
+    """写盘前/失败后的完整诊断：euid、设备属性、挂载状态、两条写路径的写探针。"""
+    info = disk_info(dev)
+    flags = disk_flags(dev)
+    mounts = _mounted_volumes(_base_disk(dev).replace('rdisk', 'disk'))
+    euid = os.geteuid()
+    probes = {}
+    for path in (info['raw'], info['node']):
+        try:
+            fd = os.open(path, os.O_RDWR)
+            os.close(fd)
+            probes[path] = 'ok'
+        except OSError as e:
+            probes[path] = '%s(%s)' % (e.strerror or e, e.errno)
+    return dict(euid=euid, is_root=(euid == 0),
+                tcc_hint=tcc_hint(euid, probes),
+                device=info['node'], raw=info['raw'], model=info['model'],
+                total_bytes=info['total_bytes'], bps=info['bps'],
+                sectors=info['sectors'], mounted_volumes=mounts,
+                writable=flags.get('Writable'), writable_media=flags.get('WritableMedia'),
+                read_only_media=flags.get('ReadOnlyMedia'),
+                virtual_or_physical=flags.get('VirtualOrPhysical'),
+                internal=flags.get('Internal'), ejectable=flags.get('Ejectable'),
+                content=flags.get('Content'), time_machine=flags.get('TimeMachine'),
+                write_probe=probes)
 
 
 def write_tail(dev: str, cmd: bytes):
-    """只写磁盘 N-2 扇区，保留其余文件；备份原扇区、回读校验、失败自动写回。"""
+    """只写磁盘 N-2 扇区，保留其余文件；备份原扇区、回读校验、失败自动写回。
+    按设备真实扇区大小做「读整块 → 改尾部 512 字节 → 写整块」，4Kn 盘同样可用。
+    写前先卸载该盘所有卷（macOS 内核要求；否则 root 也会 EPERM）。"""
     info = disk_info(dev)
-    N = info['sectors']; lba = N - 2
+    bps = info['bps'] or 512
+    sector_off, in_sector, lba = _payload_offset(info['total_bytes'], bps)
     sec = build_payload_sector(cmd)
-    raw = info['raw']
-    with open(raw, 'r+b') as f:
-        f.seek(lba * 512); orig = f.read(512)
-        bname = '%s_LBA%d_%s.bak' % (info['node'].split('/')[-1], lba, time.strftime('%Y%m%d_%H%M%S'))
-        open(os.path.join(backup_root(), bname), 'wb').write(orig)
-        f.seek(lba * 512); f.write(sec); f.flush(); os.fsync(f.fileno())
-        f.seek(lba * 512); back = f.read(512)
-        if back != sec:
-            f.seek(lba * 512); f.write(orig); f.flush(); os.fsync(f.fileno())
-            raise IOError('回读校验失败，已自动写回原扇区')
-    return dict(info=info, lba=lba, backup=bname)
+
+    # 整盘写前必须卸载该盘所有卷，否则 root 也会 EPERM
+    um = unmount_volumes(dev)
+    if um['after']:
+        raise IOError('卸载卷失败，仍有卷处于挂载状态：%s（%s）。请先在访达里推出该 U 盘后重试'
+                      % (', '.join(um['after']), um['msg'][:200]))
+
+    # 卷卸载后仍可能被内核拒绝：先用 diskutil 的可写性字段给出确定原因
+    flags = disk_flags(dev)
+    if flags.get('ReadOnlyMedia') is True or flags.get('WritableMedia') is False:
+        raise PermissionError('该盘被系统标记为只读（WritableMedia=%s, ReadOnlyMedia=%s）。'
+                              '常见于 SD 卡物理写保护开关打开、或读卡器锁死，换一个 U 盘即可'
+                              % (flags.get('WritableMedia'), flags.get('ReadOnlyMedia')))
+
+    try:
+        f, used, _ = open_disk_write(info)
+    except PermissionError:
+        d = diagnose(dev)
+        raise PermissionError(d.get('tcc_hint') or '两条写盘路径都被内核拒绝（见诊断日志）')
+
+    try:
+        with f:
+            f.seek(sector_off)
+            orig = f.read(bps)
+            if len(orig) != bps:
+                raise IOError('读原扇区失败（只读到 %d / %d 字节）' % (len(orig), bps))
+            bname = '%s_LBA%d_%s.bak' % (info['node'].split('/')[-1], lba, time.strftime('%Y%m%d_%H%M%S'))
+            open(os.path.join(backup_root(), bname), 'wb').write(orig)
+            buf = bytearray(orig)
+            buf[in_sector:in_sector + 512] = sec
+            f.seek(sector_off); f.write(bytes(buf)); f.flush(); os.fsync(f.fileno())
+    except PermissionError as e:
+        raise PermissionError('写 %s 时被内核拒绝（%s）。卷已卸载=是，已换路径=%s。'
+                              % (used, e.strerror or e, used))
+    # 关掉句柄重新打开再读，绕开页缓存
+    with open(used, 'rb') as f:
+        f.seek(sector_off)
+        back = f.read(bps)
+    back_payload = back[in_sector:in_sector + 512]
+    if back_payload != sec:
+        diff = next((i for i in range(512) if back_payload[i] != sec[i]), -1)
+        with open(used, 'r+b') as f:
+            f.seek(sector_off); f.write(orig); f.flush(); os.fsync(f.fileno())
+        raise IOError('回读校验失败：第 %d 字节不一致（读出 0x%02x，应为 0x%02x），已写回原扇区'
+                      % (diff, back_payload[diff] if diff >= 0 else 0, sec[diff] if diff >= 0 else 0))
+    return dict(info=info, lba=lba, backup=bname, unmounted=um['before'], path=used)
 
 
 def restore_sector(dev: str, data: bytes):
-    info = disk_info(dev); lba = info['sectors'] - 2
-    with open(info['raw'], 'r+b') as f:
-        f.seek(lba * 512); f.write(data); f.flush(); os.fsync(f.fileno())
-        f.seek(lba * 512); back = f.read(512)
-    if back != data:
+    info = disk_info(dev)
+    bps = info['bps'] or 512
+    sector_off, in_sector, lba = _payload_offset(info['total_bytes'], bps)
+    raw = info['raw']
+    um = unmount_volumes(dev)
+    if um['after']:
+        raise IOError('卸载卷失败，仍有卷处于挂载状态：%s。请先在访达里推出该 U 盘后重试'
+                      % ', '.join(um['after']))
+    try:
+        with open(raw, 'r+b') as f:
+            f.seek(sector_off)
+            buf = bytearray(f.read(bps))
+            if len(data) == bps:                     # 整扇区备份
+                buf = bytearray(data)
+            else:                                     # 旧版 512 字节备份
+                buf[in_sector:in_sector + 512] = data[:512]
+            f.seek(sector_off); f.write(bytes(buf)); f.flush(); os.fsync(f.fileno())
+    except PermissionError as e:
+        raise PermissionError('写 %s 被内核拒绝（%s）' % (raw, e.strerror or e))
+    with open(raw, 'rb') as f:
+        f.seek(sector_off)
+        back = f.read(bps)
+    if back[in_sector:in_sector + 512] != bytes(buf[in_sector:in_sector + 512]):
         raise IOError('恢复回读校验失败')
     return lba

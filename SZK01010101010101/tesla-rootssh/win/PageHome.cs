@@ -111,17 +111,36 @@ internal static class PageHome
         LoadDisks(); UpdDisk();
         y += 100;
 
+        // 组2b 300.12 LVM 触发盘（整盘 128 MiB，会清空 U 盘）
+        var g2b = Ui.Group("2b. 300.12 车机：LVM 触发盘（整盘 128 MiB，会清空 U 盘）"); g2b.Location = new Point(20, y); Add(g2b); y += 26;
+        var lvmSub = Ui.Sub1("2026.26.300.12 车机走 LVM 触发链（B_66030 恶意 PV 元数据 → LBA0 加载器 → LBA 131072 root 代理），"
+                           + "与上面的 REMOVE_CMD 末扇区链是两条独立的路。整盘写入 128 MiB 镜像，会清空该 U 盘的原有文件（专用 U 盘，≥ 128 MiB）。");
+        lvmSub.Location = new Point(24, y); lvmSub.MaximumSize = new Size(1040, 0); Add(lvmSub); y += 40;
+        var bLvm = Ui.Primary("制作 300.12 LVM 触发盘（整盘写）", 240); bLvm.Location = new Point(24, y); Add(bLvm);
+        var bLvmChk = Ui.Btn("LVM 盘检查", 110); bLvmChk.Location = new Point(274, y); Add(bLvmChk);
+        var lvmInfo = Ui.Sub1("镜像里的 REV_HOSTS 用上面选中的网卡 IP（换 Wi-Fi 要重做）"); lvmInfo.Location = new Point(394, y + 7); Add(lvmInfo);
+        y += 40;
+        // 芯片：AMD(Ryzen) 与 Atom(Intel MCU2) 的 lvm2 堆布局不同 → 元数据里 pe 调参不同
+        var lvmChipLbl = Ui.Sub1("车机芯片"); lvmChipLbl.Location = new Point(24, y + 7); Add(lvmChipLbl);
+        var lvmChip = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 170, Location = new Point(84, y) }; Add(lvmChip);
+        lvmChip.Items.Add("AMD（Ryzen）");
+        lvmChip.Items.Add("Atom（Intel MCU2）");
+        lvmChip.SelectedIndex = 0;
+        var lvmChipHint = Ui.Sub1("选错芯片 = pvscan 读完元数据就退出（不执行加载器）"); lvmChipHint.Location = new Point(264, y + 7); Add(lvmChipHint);
+        y += 44;
+
         // 组3 一键操作
         var g3 = Ui.Group("3. 一键操作"); g3.Location = new Point(20, y); Add(g3); y += 26;
         var bMake = Ui.Primary("一键制作 U 盘并启动 SSH", 210); bMake.Location = new Point(24, y); Add(bMake);
         var bSsh = Ui.Btn("只启动 SSH 通道", 130); bSsh.Location = new Point(246, y); Add(bSsh);
         var bRoot = Ui.Btn("进入 Root SSH", 120); bRoot.Location = new Point(386, y); Add(bRoot);
         var bStat = Ui.Btn("检查状态", 96); bStat.Location = new Point(516, y); Add(bStat);
+        var bDbg = Ui.Btn("调试日志", 110); bDbg.Location = new Point(620, y); Add(bDbg);
         y += 40;
         var bStop = Ui.Btn("停止后台服务", 110); bStop.Location = new Point(24, y); Add(bStop);
         var status = Ui.Sub1(StatusText()); status.Location = new Point(150, y + 7); Add(status);
         y += 42;
-        var logLbl = Ui.Sub1("日志"); logLbl.Location = new Point(24, y); Add(logLbl); y += 20;
+        var logLbl = Ui.Sub1("日志（若「车机隧道 2200」一直未连接，点上方「调试日志」看车机有没有来拉 fixip.sh / 有没有反连 2222）"); logLbl.Location = new Point(24, y); Add(logLbl); y += 20;
         var log = new TextBox
         {
             Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical,
@@ -130,13 +149,21 @@ internal static class PageHome
             Font = new Font("Consolas", 9F), BorderStyle = BorderStyle.FixedSingle
         }; Add(log);
         void Log(string t) => log.AppendText($"[{DateTime.Now:HH:mm:ss}] {t}\r\n");
+        void LogDiag() { foreach (var ln in ServiceMgr.DiagSummary().Split('\n')) { var s = ln.TrimEnd('\r'); if (s.Trim().Length > 0) Log(s); } }
         y += 216;
-        var usage = Ui.Sub1("用法：插好专用 U 盘 → 点「一键制作」→ 把 U 盘插到车机等 3~5 秒再拔掉 → 通道连通后自动读取配置。电脑和车机必须在同一个可互通的 Wi-Fi；换 Wi-Fi 后要重新制作一次 U 盘。");
+        var usage = Ui.Sub1("用法：插好专用 U 盘 → 点「一键制作」→ 把 U 盘插到车机等 3~5 秒再拔掉 → 通道连通后自动读取配置。电脑和车机必须在同一个可互通的 Wi-Fi；换 Wi-Fi 后要重新制作一次 U 盘。"
+                          + "300.12 车机：点 2b 区「制作 300.12 LVM 触发盘（整盘写）」（会清空 U 盘），插车机等 5~10 秒再拔。");
         usage.Location = new Point(20, y); usage.MaximumSize = new Size(1040, 0); Add(usage);
 
         void RefreshStatus() { status.Text = StatusText(); }
-        bStat.Click += (s, e) => { RefreshStatus(); Log("状态：" + status.Text); };
-        bSsh.Click += (s, e) => { ServiceMgr.Start(out var m); Log(m); RefreshStatus(); };
+        bStat.Click += (s, e) => { RefreshStatus(); Log("状态：" + status.Text); LogDiag(); };
+        bDbg.Click += (s, e) => DebugLog.Show(bDbg.FindForm()!);
+        bSsh.Click += (s, e) =>
+        {
+            string sip = "", smac = "";
+            if (nic.SelectedIndex >= 0 && nic.SelectedIndex < nics.Count) { sip = nics[nic.SelectedIndex].ip; smac = nics[nic.SelectedIndex].mac; }
+            ServiceMgr.Start(out var m, sip, smac); Log(m); LogDiag(); RefreshStatus();
+        };
         bStop.Click += (s, e) => { ServiceMgr.Stop(); Log("已停止后台服务"); RefreshStatus(); };
         bMake.Click += (s, e) =>
         {
@@ -144,8 +171,9 @@ internal static class PageHome
             if (d == null) { Log("⚠️ 先选择 U 盘"); return; }
             if (!ServiceMgr.IsAdmin()) { Log("⚠️ 写盘需要管理员权限：请关闭程序，右键「以管理员身份运行」后再试。"); MessageBox.Show("写 U 盘需要管理员权限，请右键「以管理员身份运行」本程序。", "Tesla Root SSH"); return; }
             var ip = (nic.SelectedIndex >= 0 && nic.SelectedIndex < nics.Count) ? nics[nic.SelectedIndex].ip : "";
+            var nmac = (nic.SelectedIndex >= 0 && nic.SelectedIndex < nics.Count) ? nics[nic.SelectedIndex].mac : "";
             if (ip == "") { Log("⚠️ 未探测到电脑 IP"); return; }
-            ServiceMgr.Start(out var sm); Log(sm);
+            ServiceMgr.Start(out var sm, ip, nmac); Log(sm); LogDiag();
             Log($"正在写 PhysicalDrive{d.Index}（LBA {d.Lba}），只写末 512 字节…");
             try
             {
@@ -172,6 +200,44 @@ internal static class PageHome
             if (!ServiceMgr.IsAdmin()) { Log("⚠️ 恢复需管理员权限"); return; }
             var r = UsbDisk.Restore(d.Index); Log(r.Msg);
         };
+        bLvm.Click += (s, e) =>
+        {
+            var d = SelDisk();
+            if (d == null) { Log("⚠️ 先选择 U 盘"); return; }
+            if (!ServiceMgr.IsAdmin()) { Log("⚠️ 写盘需要管理员权限：请关闭程序，右键「以管理员身份运行」后再试。"); MessageBox.Show("写 U 盘需要管理员权限，请右键「以管理员身份运行」本程序。", "Tesla Root SSH"); return; }
+            var ip = (nic.SelectedIndex >= 0 && nic.SelectedIndex < nics.Count) ? nics[nic.SelectedIndex].ip : "";
+            if (ip == "") { Log("⚠️ 未探测到电脑 IP"); return; }
+            var ok = MessageBox.Show($"将整盘写入 128 MiB 到 PhysicalDrive{d.Index}，会清空该 U 盘的全部原有数据。\n\n继续？", "Tesla Root SSH", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
+            if (ok != DialogResult.OK) { Log("已取消 LVM 写盘"); return; }
+            Log($"正在生成 128 MiB LVM 镜像（REV_HOSTS={ip}）…");
+            // REV_HOSTS：选中的网卡 IP 排最前，其次其他私有 IP（与 make_fixip 的合并顺序一致）
+            var ips = new List<string> { ip };
+            foreach (var n in nics) if (!ips.Contains(n.ip)) ips.Add(n.ip);
+            var chipArg = lvmChip.SelectedIndex == 1 ? "atom" : "amd";
+            var (rc, o) = Backend.RunPython("lvm_usb.py", $"--build --ips \"{string.Join(" ", ips)}\" --port 2222 --chip {chipArg}");
+            if (rc != 0 || !o.Contains("\"ok\": true"))
+            {
+                Log("❌ 生成 LVM 镜像失败：" + o.Trim());
+                return;
+            }
+            Log("镜像已生成，开始整盘写入…");
+            try
+            {
+                var image = System.IO.File.ReadAllBytes(LvmDisk.ImagePath);
+                var r = LvmDisk.Write(d.Index, image);
+                Log(r.Msg);
+                if (r.Ok) MessageBox.Show("制作成功！整盘写入 128 MiB LVM 镜像（会清空 U 盘）。\n插到车机 USB 口，等 5~10 秒再拔掉。", "Tesla Root SSH");
+                UpdDisk();
+            }
+            catch (Exception ex) { Log("LVM 写盘异常：" + ex.Message); }
+        };
+        bLvmChk.Click += (s, e) =>
+        {
+            var d = SelDisk(); if (d == null) { Log("先选 U 盘"); return; }
+            if (!ServiceMgr.IsAdmin()) { Log("⚠️ 检查 LVM 盘需管理员权限"); return; }
+            var r = LvmDisk.Inspect(d.Index);
+            Log($"LVM 盘检查：{r.Msg}");
+        };
         bRoot.Click += (s, e) => OpenRootSsh(Log);
 
         statusTimer?.Stop();
@@ -184,7 +250,9 @@ internal static class PageHome
 
     private static string StatusText()
     {
-        bool h = ServiceMgr.PortUp(8000), s = ServiceMgr.PortUp(2222), t = ServiceMgr.PortUp(2200);
+        // 一次 netstat 取全端口（原来调三次 PortUp，每 2 秒开 3 个 cmd，还都只按子串判）
+        var ps = ServiceMgr.ListeningPorts();
+        bool h = ps.Contains(8000), s = ps.Contains(2222), t = ps.Contains(2200);
         return $"HTTP 8000：{(h ? "正常" : "未启动")}   |   反向 SSH 2222：{(s ? "正常" : "未启动")}   |   车机隧道 2200：{(t ? "已连通" : "未连接")}";
     }
 

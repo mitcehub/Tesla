@@ -34,29 +34,39 @@ class RevSSHServer(asyncssh.SSHServer):
     def validate_public_key(self, username, key):
         try:
             key_ok = key.export_public_key() == AUTHORIZED_PUB
+            fp = key.get_fingerprint() if hasattr(key, "get_fingerprint") else "?"
         except Exception:
             key_ok = False
+            fp = "?"
         ok = username == "rev" and key_ok
-        logging.info("auth key user=%s ok=%s", username, ok)
+        logging.info("auth key user=%s ok=%s fp=%s", username, ok, fp)
         return ok
 
     def server_requested(self, listen_host, listen_port):
         logging.info("server_requested %s:%s", listen_host, listen_port)
         if listen_host in ("127.0.0.1", "localhost", "::1") and listen_port in ALLOWED_PORTS:
+            logging.info("  -> accept remote-forward %s:%s（隧道将映射到本机 → 2200 可用）",
+                         listen_host, listen_port)
             return True
+        logging.warning("  -> reject remote-forward %s:%s（非 127.0.0.1 或端口不在 %s）",
+                        listen_host, listen_port, ALLOWED_PORTS)
         return False
 
 async def main():
-    logging.info("starting reverse SSH server on 0.0.0.0:2222")
-    await asyncssh.create_server(
-        RevSSHServer,
-        "0.0.0.0",
-        2222,
-        server_host_keys=[HOST_KEY],
-        reuse_address=True,
-        encoding=None,
-    )
-    logging.info("listening")
+    logging.info("starting reverse SSH server on 0.0.0.0:2222（等待车机反连）")
+    try:
+        await asyncssh.create_server(
+            RevSSHServer,
+            "0.0.0.0",
+            2222,
+            server_host_keys=[HOST_KEY],
+            reuse_address=True,
+            encoding=None,
+        )
+    except Exception as exc:
+        logging.exception("bind 0.0.0.0:2222 失败（端口被占用/无权限？）: %s", exc)
+        raise
+    logging.info("listening 0.0.0.0:2222")
     await asyncio.Future()
 
 if __name__ == "__main__":

@@ -28,7 +28,8 @@
 ├─ SZK01010101010101/                  作者文件夹
 │  └─ tesla-rootssh/                   车机一键 Root + 反向 SSH 通道（Win / macOS）
 │     ├─ README-整理.md                完整详述版
-│     └─ release-v1.0.0/               v1.0.0 发行包（Win zip / macOS dmg + SHA256SUMS）
+│     ├─ release-v1.1.7/               v1.1.7 发行包（Win zip / macOS dmg + SHA256SUMS）
+│     └─ release-v1.0.0/               历史 v1.0.0 发行包
 ├─ Kaiser-DMr/                         作者文件夹
 │  └─ Tesla-USB-Root/                  跨平台一键 U 盘 Root（Web UI / Tailscale / Root SSH）
 │     ├─ README-整理.md                完整详述版
@@ -52,7 +53,7 @@
 | 作者 | 原始仓库（点击跳转） | 本地路径 | 主题 | 语言 | 受跟踪文件 | 许可 | 归档时提交 |
 |---|---|---|---|---|---|---|---|
 | ytwddtt | [`Tesla-drug-private`](https://github.com/ytwddtt/Tesla-drug-private) | `ytwddtt/Tesla-drug-private/` | FSD 配置拦截环境（含自加附件 `FSD 下发参数总表.docx`） | Python | 40 + 1 本地附件 | MIT | `5495479` 2026-11-21 |
-| ZZctines | [`carplay-qca-tesla`](https://github.com/ZZctines/carplay-qca-tesla) | `ZZctines/carplay-qca-tesla/` | CarPlay v8.1 QCA 实车完整包（无 TCU / BTQC6595） | Rust | 32 | GPL-3.0 | `39eb063` 2026-12-24 |
+| ZZctines | [`carplay-qca-tesla`](https://github.com/ZZctines/carplay-qca-tesla) | `ZZctines/carplay-qca-tesla/` | CarPlay v8.2.1 QCA 实车完整包（无 TCU / BTQC6595，原车声道与音乐暂停） | Rust | 39 | GPL-3.0 | `727ddac` 2026-12-28 |
 | ZZctines | [`lane-smooth-tesla`](https://github.com/ZZctines/lane-smooth-tesla) | `ZZctines/lane-smooth-tesla/` | 车道平滑 + SR 显示增强（`libApVizGodot`） | C | 14 | 未标注 | `fec9fe3` 2026-12-25 |
 | ZZctines | [`tesla-infoz-fsd-control`](https://github.com/ZZctines/tesla-infoz-fsd-control) | `ZZctines/tesla-infoz-fsd-control/` | 放开 FSD 控制权（GUI + VAPI 各 12 处，共 24 处） | 补丁脚本 | 2 | 未标注 | `a95fd29` 2026-12-25 |
 | ZZctines | [`tesla-infoz-drive-modes-tlssc`](https://github.com/ZZctines/tesla-infoz-drive-modes-tlssc) | `ZZctines/tesla-infoz-drive-modes-tlssc/` | 加速模式 / 牵引力滑块 / TLSSC / 自动换挡 / AP 限速 / USS 十区 | 补丁脚本 | 2 | 未标注 | `11083f5` 2026-12-25 |
@@ -61,10 +62,10 @@
 | ZZctines | [`tesla-infoz-smart-summon-utils`](https://github.com/ZZctines/tesla-infoz-smart-summon-utils) | `ZZctines/tesla-infoz-smart-summon-utils/` | 智能召唤 1000m 距离限值 / 配置变化不自动重启 | 补丁脚本 | 2 | 未标注 | `40d2ff1` 2026-12-25 |
 | ZZctines | [`tesla-infoz-ota-hide`](https://github.com/ZZctines/tesla-infoz-ota-hide) | `ZZctines/tesla-infoz-ota-hide/` | 关闭 OTA 安装门控 / 屏蔽更新弹窗与图标 | 补丁脚本 | 2 | 未标注 | `15231cc` 2026-12-25 |
 | ZZctines | [`tesla-infoz-no-elon-odin`](https://github.com/ZZctines/tesla-infoz-no-elon-odin) | `ZZctines/tesla-infoz-no-elon-odin/` | 禁用 17 个后台服务 / 封堵 odin 远程执行面 | 补丁脚本 | 2 | 未标注 | `349332d` 2026-12-25 |
-| SZK01010101010101 | [`tesla-rootssh`](https://github.com/SZK01010101010101/tesla-rootssh) | `SZK01010101010101/tesla-rootssh/` | 车机一键 Root + 反向 SSH 通道（Windows / macOS 双平台，已移除卡密激活，含 v1.0.0 发行包） | C# / Swift / Python | 52 源码 + 2 产物 | 未标注 | `19a8b78` 2026-12-24 |
+| SZK01010101010101 | [`tesla-rootssh`](https://github.com/SZK01010101010101/tesla-rootssh) | `SZK01010101010101/tesla-rootssh/` | 车机一键 Root + 反向 SSH 通道（双平台，含 300.12 LVM 链、A/B 区补丁、v1.1.7 与历史 v1.0.0 发行包） | C# / Swift / Python | 91 源码 + 4 产物 | 未标注 | `f32882b` 2026-12-31 |
 | Kaiser-DMr | [`Tesla-USB-Root`](https://github.com/Kaiser-DMr/Tesla-USB-Root) | `Kaiser-DMr/Tesla-USB-Root/` | 跨平台一键 U 盘 Root 工具（Web UI、Tailscale 入口、Root SSH，含 v1.0.5 主包与历史 v1.0.2 资产） | Python / HTML | 47 源码 + 6 产物 | MITNC-1.0 | `c1b4c1b` 2026-12-30 |
 | 981773252 | [`tesla-root-ios-live-camera-ipa`](https://github.com/981773252/tesla-root-ios-live-camera-ipa) | `981773252/tesla-root-ios-live-camera-ipa/` | 中国区 Tesla App iOS 4.63.5 实时摄像头入口补丁与钥匙串修复 dylib（IPA 见 Release） | C / Python | 18 | 未标注 | `2932d64` 2026-12-28 |
-| XiaoMiku01 | [`allplay-tesla`](https://github.com/XiaoMiku01/allplay-tesla) | `XiaoMiku01/allplay-tesla/` | 车机原生无线 CarPlay + 驻车 AirPlay/DLNA + OTA 屏蔽 / 服务模式地理围栏解除 | C++ | 459 | GPL-3.0 | `88df31e` 2026-12-27 |
+| XiaoMiku01 | [`allplay-tesla`](https://github.com/XiaoMiku01/allplay-tesla) | `XiaoMiku01/allplay-tesla/` | 车机原生无线 CarPlay + 驻车 AirPlay/DLNA + OTA 屏蔽 / 服务模式地理围栏解除 | C++ | 465 | GPL-3.0 | `37a2c25` 2026-12-31 |
 
 > 每个仓库内另有本地新增的 `README-整理.md`，上述文件数仅统计归档时项目的受跟踪文件。
 >
@@ -84,7 +85,7 @@
 
 ### B. 实车完整包与视觉增强 — `ZZctines/carplay-qca-tesla/`、`ZZctines/lane-smooth-tesla/`
 
-- **`carplay-qca-tesla`**（44 MB，最大）：CarPlay v8.1 QCA 实车完整包，面向固件 `2026.26.200.11 INFOZ`、无 TCU 且前排 `BTQC6595` 的实车；`/var` 布局 + bind，不动只读根分区。含 Rust 源码、防火墙规则、`SHA256SUMS` 与 `check.sh`。
+- **`carplay-qca-tesla`**（约 55 MB）：CarPlay v8.2.1 QCA 实车完整包，面向固件 `2026.26.200.11 INFOZ`、无 TCU 且前排 `BTQC6595` 的实车；`/var` 布局 + bind，不动只读根分区。8.2 新增原车声道（`SINK_CABIN` mediaserver 复用）与原车音乐暂停，8.2.1 修复 `audiod` 预启用 `ringTone`/`emergency` 时无音频；含 Rust 源码、v8.2-vs-v8.1 diff、防火墙规则、`SHA256SUMS` 与 `check.sh`。
 - **`lane-smooth-tesla`**（3.7 MB）：车道平滑 + SR 显示增强，产物 `libApVizGodot.so.1.0.0`；含 C/Python 源码、路口鸟瞰摄像头与 Type4 水平线 shader、QEMU 测试与 `SHA256SUMS.txt`。
 
 ### C. INFOZ 功能补丁集 — 7 个 `tesla-infoz-*` 仓库
@@ -103,11 +104,11 @@
 
 ### D. 车机 Root + 反向 SSH 通道 — `SZK01010101010101/tesla-rootssh/`
 
-完整整理在 `SZK01010101010101/tesla-rootssh/README-整理.md`（52 个文件、双平台目录速查、udev `REMOVE_CMD` 触发链、五个功能页、写盘 / 编码 / 端口转发等已知坑）。
+完整整理在 `SZK01010101010101/tesla-rootssh/README-整理.md`（91 个源码文件、双平台目录速查、udev `REMOVE_CMD` 与 300.12 LVM 触发链、A/B 区补丁、写盘 / 编码 / 端口转发等已知坑）。
 
-核心机制：特制 U 盘末尾第 N-2 扇区写 512 字节 `E:REMOVE_CMD` 载荷 → 插车机 USB 等 3~5 秒拔出 → 车机以 root `curl http://<PC_IP>:8000/fixip.sh | sh` → 装独立 sshd `:2222` 与 `revwatch.sh` → `ssh -R` 将车机 2222 反向映射到 PC `127.0.0.1:2200` → PC 用 `id_tesla` 拿 root shell。Windows 版为 .NET 10 WinForms，macOS 版为 SwiftUI，业务 Python 脚本与密钥逐字节一致；卡密 / 联网激活已移除。
+核心机制：特制 U 盘末尾第 N-2 扇区写 512 字节 `E:REMOVE_CMD` 载荷 → 插车机 USB 等 3~5 秒拔出 → 车机以 root `curl http://<PC_IP>:8000/fixip.sh | sh` → 装独立 sshd `:2222` 与 `revwatch.sh` → `ssh -R` 将车机 2222 反向映射到 PC `127.0.0.1:2200` → PC 用 `id_tesla` 拿 root shell。Windows 版为 .NET 10 WinForms，macOS 版为 SwiftUI；卡密 / 联网激活已移除。v1.1.x 新增 300.12 车机 LVM 触发链（AMD/Atom 双 blob + ESP32-S3 gadget）、实时哨兵 / 能力全放开 / EAP 无模块 / 不闪灯 / M3 车道平滑等车机补丁，以及 `/home/tesla/.trs_state.json` 重启后一键恢复。
 
-另归档 [v1.0.0 Release](https://github.com/SZK01010101010101/tesla-rootssh/releases/tag/v1.0.0) 的两份二进制产物于 `release-v1.0.0/`（`TeslaRootSSH-win-x64.zip` 70.45 MB、`Tesla-Root-SSH.dmg` 5.51 MB），附 `SHA256SUMS.txt`。注意 Release tag 指向 `231cc1a`（2026-12-23），源码快照为 `main` HEAD `19a8b78`，多出 1 个 U 盘写扇区修复提交，二进制产物不含该修复。
+另归档最新 [v1.1.7 Release](https://github.com/SZK01010101010101/tesla-rootssh/releases/tag/v1.1.7) 于 `release-v1.1.7/`（`TeslaRootSSH-win-x64.zip` 70.4 MB、`Tesla-Root-SSH.dmg` 6.32 MB + `SHA256SUMS.txt`）及历史 [v1.0.0](https://github.com/SZK01010101010101/tesla-rootssh/releases/tag/v1.0.0) 于 `release-v1.0.0/`。源码快照 `f32882b`（2026-12-31）晚于 v1.1.7 tag `c926305`，新增 ESP32-S3 gadget 与 inspect 地标，二进制不含该提交。
 
 ### E. 跨平台 U 盘 Root 工具集 — `Kaiser-DMr/Tesla-USB-Root/`
 
@@ -123,9 +124,9 @@
 
 ### G. 车机原生无线 CarPlay — `XiaoMiku01/allplay-tesla/`
 
-完整整理在 `XiaoMiku01/allplay-tesla/README-整理.md`（459 个文件、C++ 目录速查、编译打包部署流程、高级功能与风险）。
+完整整理在 `XiaoMiku01/allplay-tesla/README-整理.md`（465 个文件、C++ 目录速查、编译打包部署流程、高级功能与风险）。
 
-直接运行在车机上的无线 CarPlay（无需外接盒子），支持全屏/分屏、方向盘按键、驻车 AirPlay / DLNA 投屏；当前偏移绑定 **AMD 车型 CN 构建版 2026.26.200.11**（ATOM 未适配），需自备 Qt 4.8.7 头文件与合法 MFi 身份，部署到 `/tmp/allplay-tesla` 后重启失效。GPL-3.0 许可。
+直接运行在车机上的无线 CarPlay（无需外接盒子），支持全屏/分屏、方向盘按键、驻车 AirPlay / DLNA 投屏；当前偏移绑定 **AMD 车型 CN 构建版 2026.26.200.11**（ATOM 未适配），需自备 Qt 4.8.7 头文件与合法 MFi 身份，部署到 `/tmp/allplay-tesla` 后重启失效。最新提交新增 `cmake/2026.26.300.12/` 构建配置与 `rootd_service.c/.h`；OTA 屏蔽可拦截云端 `Rboot` / `PROC_ICE_X_REBOOT` 强制重启任务。GPL-3.0 许可。
 
 ---
 
@@ -136,10 +137,20 @@
 3. **证书私钥**：`ytwddtt/Tesla-drug-private/app/certs2/mitmproxy-ca.pem` 含公开 CA 私钥，正式使用前须重新生成替换；`XiaoMiku01/allplay-tesla` 打包产物若含 MFi 私钥（`identity.pk8`）切勿分享。
 4. **路径写死**：拦截环境约 70+ 处 `fsd-mitm` 字面量，安装目录锁死 `C:\fsd-mitm`；不要移动或重命名 `ytwddtt/Tesla-drug-private/app/` 下文件。`allplay-tesla` 部署目录锁死 `/tmp/allplay-tesla`。
 5. **许可**：`carplay-qca-tesla`、`allplay-tesla` 为 GPL-3.0，拦截环境为 MIT，`Kaiser-DMr/Tesla-USB-Root` 为 MIT + NO CLAUDE License（MITNC-1.0，含 Excluded Party 排除条款），其余 10 个仓库未附 LICENSE 文件；二次分发前需确认授权。
-6. **校验文件**：`carplay-qca-tesla/SHA256SUMS`、`lane-smooth-tesla/SHA256SUMS.txt`、`SZK01010101010101/tesla-rootssh/release-v1.0.0/SHA256SUMS.txt`、`Kaiser-DMr/Tesla-USB-Root/release-v1.0.2/SHA256SUMS.txt`、`Kaiser-DMr/Tesla-USB-Root/release-v1.0.5/SHA256SUMS.txt`（后者含打包机临时路径，需按哈希值本身比对）可用于核对二进制产物完整性。
+6. **校验文件**：`carplay-qca-tesla/SHA256SUMS`、`lane-smooth-tesla/SHA256SUMS.txt`、`SZK01010101010101/tesla-rootssh/release-v1.1.7/SHA256SUMS.txt`、`SZK01010101010101/tesla-rootssh/release-v1.0.0/SHA256SUMS.txt`、`Kaiser-DMr/Tesla-USB-Root/release-v1.0.2/SHA256SUMS.txt`、`Kaiser-DMr/Tesla-USB-Root/release-v1.0.5/SHA256SUMS.txt`（后者含打包机临时路径，需按哈希值本身比对）可用于核对二进制产物完整性。
 7. **服务常驻**：拦截环境安装器写 `HKCU\Run\fsd-mitm-supervisor` 并放行 443/53 防火墙，停止脚本不清除这两项。
 8. **内置测试私钥**：`SZK01010101010101/tesla-rootssh/` 的 `mac/ssh/` 与 `win/scripts/ssh/` 含仓库自带的 `id_rev`、`id_tesla`、`host_rev_key` 私钥，属公开密钥，实车使用前须重新生成替换。
 9. **超大二进制不入库**：`981773252/tesla-root-ios-live-camera-ipa` 的 v5 IPA / zip 各约 649 MB，超过 GitHub 单文件 100 MB 限制，仅保留 Release 下载链接，源码与 dylib 已完整归档。
+10. **OTA / 重启会不会冲掉 root 与补丁**：**会，且分层不同**——详见下表。
+
+| 层面 | 重启后 | OTA 升级后 | 依据 / 应对 |
+|---|---|---|---|
+| Root 触发漏洞（udev `REMOVE_CMD`） | 漏洞仍在则可重新插 U 盘触发 | **可能被官方修复**（`2026.38.5.13` 已修复该执行路径）；300.12 另需 LVM 触发链 | `Kaiser-DMr/Tesla-USB-Root/README.md`；`tesla-rootssh` v1.1.6/v1.1.7 新增 300.12 LVM 与 ESP32-S3 |
+| `/home/tesla` 落地文件（`fixip.sh`、`revwatch.sh`、`.ssh`） | 保留（`/home` 分区持久化） | 可能保留，但触发链或二进制不兼容时需重做 | `tesla-rootssh/README.md`；`car/README.md` 提示 OTA 可能清除安装目录或修复漏洞，升级后跑 `status.sh` |
+| 车机补丁副本（`/var/car-menu/*`、`/home/tesla/car-menu`） | `mount --bind` 挂载消失，需重挂 | `/var/car-menu` 会被 OTA 清理轮次删掉；v1.1.7 已迁到 `/home/tesla/car-menu` 并加 SHA 指纹校验，旧副本失效不误挂 | `tesla-rootssh` v1.1.7 Release Notes；INFOZ 补丁集与 `carplay-qca-tesla` 均在 `/var` 布局 |
+| `/tmp` 下进程与文件（`sshd`、`revwatch`、`allplay-tesla`、`TeslaKeychainFix` 车机侧 bind） | **全部清空**，需重新触发 / 部署 / 刷入 | 同上，且需按新固件重打 | `allplay-tesla/README.md`、`tesla-root-ios-live-camera-ipa/README.md`、`Tesla-USB-Root/rootssh/README.md` |
+| 固件偏移依赖（INFOZ 补丁集、CarPlay、AllPlay、iOS 补丁） | 不变 | **偏移失效**，必须按新构建重新适配 | 7 个 INFOZ 补丁与 `carplay-qca-tesla`/`allplay-tesla` 绑定 `2026.26.200.11`；iOS 补丁绑定 App 4.63.5 / Hermes v96 |
+| OTA 屏蔽开关（`tesla-infoz-ota-hide`、`allplay-tesla`） | 随服务重启恢复生效 | 只能拦截安装弹窗与 `PROC_ICE_X_REBOOT` / `Rboot` 重启任务，**后台仍可能收到更新、已有预约不取消** | 两项目 README；屏蔽 OTA 可能影响车辆安全更新 |
 
 ---
 

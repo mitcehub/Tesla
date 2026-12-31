@@ -7,6 +7,14 @@ log(){ echo "$@" >> "$RES"; }
 log "=== fixip setup $(date) ==="
 log "uid=$(id)"
 
+# U 盘命令是在 udevd 环境里被拉起的 → 本脚本和它之后起的所有后台进程（revwatch / 独立 sshd /
+# tailscaled …）会继承 memory cgroup /udevd（限 200 MiB，实测 oom_kill 已几十次 → 后台进程
+# 被随机 OOM 杀掉、隧道掉线）。先把本脚本自己迁到 apps（1000 MiB），子进程再 fork 就跟着进来。
+if [ -d /sys/fs/cgroup/memory/apps ]; then
+  echo $$ > /sys/fs/cgroup/memory/apps/cgroup.procs 2>/dev/null || true
+  log "cgroup=$(cat /proc/self/cgroup 2>/dev/null | grep memory: )"
+fi
+
 mkdir -p /home/tesla/.ssh /root/.ssh /var/run/sshd /tmp
 chmod 755 /var/run/sshd 2>/dev/null
 
