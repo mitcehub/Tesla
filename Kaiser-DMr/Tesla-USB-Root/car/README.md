@@ -87,6 +87,17 @@ TS_DIR=/你的/可写持久目录 sh install.sh --auth-key tskey-auth-xxxx
 # 确认要装在 overlay 等非典型文件系统：TS_ALLOW_ANY_FS=1 TS_DIR=... sh install.sh ...
 ```
 
+安装器会检查挂载选项中的 `noexec` 并拒绝直接安装到这类目录，也不再把这类目录当作自动候选。若目标分区可写但不能执行（部分 MCU2 的 `/home`、`/var`、`/opt`），在当前 root shell 中把安装目录 bind 到可执行路径后再安装：
+
+```sh
+mkdir -p /tmp/tailscale-kit
+mount --bind /home/tailscale-kit /tmp/tailscale-kit
+mount -o remount,bind,exec,nosuid,nodev /tmp/tailscale-kit
+sh install.sh --dir /tmp/tailscale-kit --auth-key tskey-auth-xxxx --hostname tesla-mcu
+```
+
+这个 bind 挂载不会在重启后保留；重启后必须在执行 `start-tailscaled.sh` 前重新建立，或使用车机已有的持久 exec 挂载点。
+
 ### 方式 B：一条命令（配合 USB 工具的「自定义命令」）
 
 1. 先把 `car/install.sh` 放到一个车机能访问的 **HTTPS** 地址。最省事：把 `car/` 提交进你的 GitHub 仓库，raw 链接即 URL：
@@ -175,9 +186,10 @@ $TS serve status
 
 ## 四、自启、休眠与 OTA
 
-- 安装器按 **systemd → `/etc/rc.local` → cron `@reboot` → `/etc/local.d`** 依次尝试写入自启项，结果记录在 `安装目录/autostart.method`。
+- 安装器按 **systemd → `/etc/rc.local` → cron `@reboot` → `/etc/local.d` → 可写 runit `/service/tailscale-kit`** 依次尝试写入自启项，结果记录在 `安装目录/autostart.method`。
 - 都没有（或 `/etc` 只读）时，**当前这次启动仍然可用**，安装仍算成功；需要开机自启时用你现有的持久化手段在启动后执行
-  `sh /安装目录/bin/start-tailscaled.sh`（之后可重新运行 `sh /安装目录/bin/enable-autostart.sh` 重试）。
+  `sh /安装目录/bin/start-tailscaled.sh`（之后可重新运行 `sh /安装目录/bin/enable-autostart.sh` 重试）。若运行目录可写，安装器会尝试创建 runit 服务；只读 rootfs 的 runit 需要在已有且持久的 U 盘触发链或启动钩子中，先恢复 exec bind 再执行该脚本。
+- 如果 `noexec` 目录依赖 `/tmp` 的 bind 挂载，**完整重启会清除挂载**；此时仅安装 runit 服务不够，启动前必须先恢复 bind，否则 `start-tailscaled.sh` 会因 `Permission denied` 无法执行。
 - 车机**休眠后进程停止**，Tailscale 不可达；唤醒 / 上电后依赖自启恢复。想长期在线需要让车机保持唤醒（驻车耗电，不建议长期）。
 - OTA 可能清除安装目录或修复 root 漏洞；升级后运行 `status.sh` 检查，必要时重装。
 

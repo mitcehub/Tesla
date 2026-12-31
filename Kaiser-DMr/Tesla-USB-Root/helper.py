@@ -25,8 +25,8 @@ from pathlib import Path
 
 SECTOR = 512
 
-DKIOCGETBLOCKCOUNT = 0x40086411  # _IOR('d', 17, uint64_t)  macOS
-DKIOCGETBLOCKSIZE = 0x40046418   # _IOR('d', 24, uint32_t)  macOS
+DKIOCGETBLOCKCOUNT = 0x40086419  # _IOR('d', 25, uint64_t)  macOS（sys/disk.h）
+DKIOCGETBLOCKSIZE = 0x40046418   # _IOR('d', 24, uint32_t)  macOS（sys/disk.h）
 BLKGETSIZE64 = 0x80081272        # Linux
 BLKSSZGET = 0x1268               # Linux
 

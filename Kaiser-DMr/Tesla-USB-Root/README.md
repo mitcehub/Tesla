@@ -11,8 +11,7 @@
 ## 下载（Releases）
 
 - **[Releases · 最新版本](https://github.com/Kaiser-DMr/Tesla-USB-Root/releases/latest)**
-- `Tesla-USB-Root-v1.0.2.zip` / `Tesla-USB-Root-v1.0.2.tar.gz`：完整工具包（源码、界面、启动器、`car/`、`rootssh/`、`docs/`、`tests/`）。解压后进入 `tesla-usb-root/`，双击 `启动 Tesla USB Root.command`（macOS）或 `启动 Tesla USB Root.bat`（Windows），或运行 `python3 app.py`。
-- `tailscale-kit-offline-1.106.6-amd64.tar.gz`：可选，车机不能联网时用的 Tailscale 离线安装包（含官方 amd64 静态二进制与脚本）；`tailscale-kit-scripts-1.106.6.tar.gz` 为仅脚本包（约 15 KB）。
+- `Tesla-USB-Root-v1.0.5.zip`：唯一完整下载包，内含源码、界面、启动器、`car/`、`rootssh/`、`docs/`、`tests/`，以及 `bundles/` 下的 Tailscale 离线安装包和仅脚本包。解压后进入 `tesla-usb-root/`，双击 `启动 Tesla USB Root.command`（macOS）或 `启动 Tesla USB Root.bat`（Windows），或运行 `python3 app.py`。
 - `SHA256SUMS.txt`：发布文件的 SHA-256 校验值，校验命令 `shasum -a 256 -c SHA256SUMS.txt`。
 - 也可以直接 `git clone` 本仓库或下载源码压缩包；本工具无第三方依赖（反向 SSH 的 `asyncssh` 可在界面一键安装到 `rootssh_runtime/pydeps`）。
 
@@ -60,7 +59,7 @@
 - **设备预检**：自动列出外置 USB 磁盘，逐项校验 512 字节逻辑扇区、MBR 分区表、尾部未分配空间、外置 USB 四项条件，并显示 `N`、`N-2` 与字节偏移。
 - **命令配置**：默认使用仓库原样的固定标记命令；也可切到「自定义命令」输入任意 ≤ 474 字节的可打印 ASCII 命令（实时校验并给出错误提示）。
 - **扇区预览**：实时显示负载的十六进制 + ASCII 视图、各字段字节数与 SHA-256。
-- **一键写入**：自动备份原始 `N-2` 扇区 → 写入负载 → 重新打开设备逐字节回读校验；经由系统授权弹窗（macOS `osascript` / Windows UAC / Linux `pkexec` / 已 root 则直接执行）完成，无需手动敲 `sudo` 或「以管理员身份运行」。
+- **一键写入**：自动备份原始 `N-2` 扇区 → 写入负载 → 重新打开设备逐字节回读校验；经由系统授权弹窗（macOS `osascript` / Windows UAC / Linux `pkexec` / 已 root 则直接执行）完成，通常无需手动敲 `sudo` 或「以管理员身份运行」。若 macOS 不弹授权或拒绝 AppleScript，请按界面提示用终端 `sudo python3 app.py` 启动后重试。
 - **一键恢复**：按备份记录把原始 512 字节写回，并核对原始 SHA-256。
 - **防误操作**：同一块 U 盘存在未恢复的写入记录时会拒绝再次写入，避免把负载当成原始扇区备份；可选一键卸载卷。
 - **车机 Tailscale 入口（GUI）**：顶部第二个标签页「车机 Tailscale 入口」= 填表生成 ≤474 字节的 stage-1 命令（实时校验 / 字节进度条 / 一键填入「自定义命令」）+ 一键打包离线包（仅脚本包或含官方静态二进制的完整包，带实时进度、SHA-256、包内文件、打开所在文件夹）+ 三种安装方式的命令自动带上表单里的 key / 主机名，全部点按钮完成。
@@ -71,7 +70,7 @@
 
 | 平台 | 设备枚举 | 提权方式 | 启动器 | 备注 |
 | --- | --- | --- | --- | --- |
-| macOS | `diskutil` | 系统管理员授权弹窗（`osascript`） | `启动 Tesla USB Root.command` | 原始设备 `/dev/diskN` → `/dev/rdiskN` |
+| macOS | `diskutil` | 系统管理员授权弹窗（`osascript`），失败时终端 `sudo python3 app.py` | `启动 Tesla USB Root.command` | 原始设备 `/dev/diskN` → `/dev/rdiskN`；macOS 27 使用 `DKIOCGETBLOCKCOUNT` 编号 25 |
 | Windows 10 / 11 | PowerShell `Get-Disk` / `Get-Partition` | UAC 弹窗（`ShellExecuteExW` + `runas`） | `启动 Tesla USB Root.bat` | 物理磁盘 `\\.\PhysicalDriveN`；写入用 `CreateFileW` + `FILE_FLAG_WRITE_THROUGH` |
 | Linux | `lsblk` + `/sys` | `pkexec`（没有时请 `sudo python3 app.py`） | `python3 app.py` | 原始设备 `/dev/sdX` |
 
@@ -85,9 +84,23 @@
 | Windows | `启动 Tesla USB Root.bat` | 同上 |
 
 - 双击即可：启动本地服务（仅监听 `127.0.0.1`，**不需要**管理员权限）并自动用默认浏览器打开界面；关闭终端窗口或按 `Ctrl+C` 即停止服务。
-- macOS 首次双击若被系统拦截：右键 → 打开（或在终端 `chmod +x` 后运行）。Windows 上双击 `.bat` 即可；启动脚本本身不需要管理员身份，只有真正写入 U 盘时才弹 UAC。
+- macOS 首次双击若被系统拦截：右键 → 打开（或在终端 `chmod +x` 后运行）。启动脚本本身不需要管理员身份，写入时才请求管理员权限。若 macOS 拒绝系统授权或不弹密码窗口，先关闭本工具，再在该目录的终端中执行 `sudo python3 app.py` 启动后重试（macOS 27 上已验证此方式可提权）；Windows 上双击 `.bat` 即可。
 - 命令行可直接指定打开哪个标签：`python3 app.py`（U 盘标签）、`python3 app.py --view car`（车机 Tailscale 标签）或 `python3 app.py --view rootssh`（车机 Root SSH 标签，对应 `http://127.0.0.1:8686/?view=rootssh`，也支持 `#rootssh`）。在界面里切换标签会同步地址栏，刷新或收藏都会停在当前标签。
 - 重复双击也可以同时打开多个实例：端口被占用时会自动顺延（8686 → 8687 → …），互不影响。
+
+## 手机只读进度页
+
+项目另带独立的只读进度页，不暴露主工具的 U 盘写入、车机命令或文件管理 API。页面汇总当前 Git 提交/工作区状态、README 已记录的功能与限制，以及从 DeepSeek 默认工作区导入的进度记录。
+
+在 Mac 上先查局域网地址，再把服务绑定到该地址（不要用 `0.0.0.0`）：
+
+```bash
+cd tesla-usb-root
+ipconfig getifaddr en0
+python3 progress_view.py --host 192.168.1.20 --port 8687
+```
+
+把上面示例地址替换为第一条命令返回的 Mac 局域网 IP；手机连同一 Wi-Fi 后访问 `http://192.168.1.20:8687/`。若系统防火墙阻止 Python 入站连接，需要在 macOS 防火墙中允许该服务。按 `Ctrl+C` 关闭。默认只监听 `127.0.0.1`，手机访问需要显式传入 Mac 的私有局域网 IP。
 
 ## 快速开始
 
@@ -107,6 +120,8 @@
 ### macOS（推荐）
 
 双击 **`启动 Tesla USB Root.command`**（首次可能需在「系统设置 → 隐私与安全性」允许；或在终端 `chmod +x` 后运行）。脚本会启动本地服务并自动用默认浏览器打开界面，顶部可切换三个标签。
+
+写入时正常会弹 macOS 管理员授权；若提示「无法调用 macOS 系统授权」「管理员授权失败」或不弹窗，关闭本工具后在项目目录执行 `sudo python3 app.py`，再使用新终端里显示的地址。
 
 或在终端：
 
@@ -267,6 +282,7 @@ tesla-usb-root/
 ├── 启动 Tesla USB Root.bat          # Windows 唯一双击启动器（同上）
 ├── LICENSE                       # MIT + NO CLAUDE License（MITNC-1.0）
 ├── app.py                        # 本地 HTTP 服务 + JSON API（仅 127.0.0.1；--view usb|car|rootssh 指定默认标签）
+├── progress_view.py              # 独立只读项目进度页（默认 127.0.0.1:8687）
 ├── usb_core.py                   # 负载构造、三平台设备枚举与预检、备份索引、提权调用（osascript / UAC / pkexec）
 ├── helper.py                     # 特权辅助程序：只操作整盘 N-2 扇区（备份/写入/恢复/回读/检查）；Windows 另有卸载卷子命令
 ├── ui/index.html                 # 单文件前端（内联 CSS/JS，无外部依赖；三个标签：U 盘 Root 写入 / 车机 Tailscale 入口 / 车机 Root SSH）
@@ -280,6 +296,7 @@ tesla-usb-root/
 ├── docs/webcam-locale-patch.md   # 中国大陆「远程哨兵 / 实时摄像头」hasWebcamLocale 补丁笔记
 ├── docs/remote-camera-p12-r211.md # r211 / 2026.2.11 车机三文件、15 点补丁说明
 ├── docs/ios-hermes-camera-patch.md # iOS Hermes bundle 门控补丁说明
+├── docs/progress/                # DeepSeek 工作区现存项目进度记录
 ├── backups/                      # 运行时生成：每次操作一个目录（original_sector.bin、payload.bin、meta.json）
 └── tests/                        # 单元测试（负载格式、预检、Windows 输出解析、模拟磁盘写入/恢复/API、car 脚本、RootSSH 通道/业务/API）
 ```

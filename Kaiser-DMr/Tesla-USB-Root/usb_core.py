@@ -713,13 +713,18 @@ def run_privileged_helper(args: list[str], timeout: int = 300):
         try:
             proc = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, timeout=timeout)
         except subprocess.TimeoutExpired:
-            return 1, "请求管理员授权超时"
+            return 1, "请求管理员授权超时；也可关闭本工具后在终端运行 sudo python3 app.py"
+        except OSError as exc:
+            return 1, f"无法调用 macOS 系统授权（osascript）：{exc}；可在终端运行 sudo python3 app.py"
         if proc.returncode == 0:
             return 0, (proc.stdout or "").strip()
         err = (proc.stderr or proc.stdout or "").strip()
         if "User canceled" in err or "(-128)" in err:
             return 1, "已取消管理员授权"
-        return 1, err or "管理员授权失败"
+        hint = "无法弹出系统授权；请在终端关闭本工具后运行 sudo python3 app.py"
+        if err:
+            return 1, f"{err}；{hint}"
+        return 1, hint
 
     if sysname == "Linux" and shutil.which("pkexec"):
         try:

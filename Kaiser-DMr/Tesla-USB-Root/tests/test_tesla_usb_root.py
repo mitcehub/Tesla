@@ -9,12 +9,14 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import usb_core as core  # noqa: E402
 import app as webapp  # noqa: E402
+import helper  # noqa: E402
 
 HELPER = ROOT / "helper.py"
 SECTOR = 512
@@ -208,6 +210,54 @@ class HelperDiskTests(unittest.TestCase):
         self.assertTrue(res2["readback_ok"])
         self.assertEqual(res2["restored_sha256"], res["original_sha256"])
         self.assertEqual(hashlib.sha256(self.img.read_bytes()).hexdigest(), self.original_sha)
+
+    def test_macos_geometry_uses_sdk_block_count_ioctl(self):
+        # sys/disk.h: _IOR('d', 25, uint64_t); 17 is not DKIOCGETBLOCKCOUNT.
+        self.assertEqual(helper.DKIOCGETBLOCKCOUNT, 0x40086419)
+        self.assertEqual(helper.DKIOCGETBLOCKSIZE, 0x40046418)
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "fake-device"
+            path.touch()
+            geometry_calls = []
+
+            def fake_ioctl(fd, request, buf, mutate=False):
+                geometry_calls.append((request, len(buf), mutate))
+                if request == helper.DKIOCGETBLOCKCOUNT:
+                    buf[:] = (8192).to_bytes(8, "little")
+                elif request == helper.DKIOCGETBLOCKSIZE:
+                    buf[:] = (512).to_bytes(4, "little")
+                else:
+                    raise OSError(25, "Inappropriate ioctl for device")
+
+            with mock.patch.object(helper.platform, "system", return_value="Darwin"), \
+                 mock.patch("fcntl.ioctl", side_effect=fake_ioctl):
+                geometry = helper.device_geometry(0, "/dev/fake-device")
+            self.assertEqual(geometry, (8192, 512))
+            self.assertEqual(
+                geometry_calls,
+                [(0x40086419, 8, True), (0x40046418, 4, True)],
+            )
+
+    def test_macos_authorization_failure_has_recovery_hint(self):
+        for failure, expected in [
+            (OSError(1, "operation not permitted"), "osascript"),
+            (subprocess.TimeoutExpired(["osascript"], 300), "sudo python3 app.py"),
+        ]:
+            with mock.patch.object(core, "is_privileged", return_value=False), \
+                 mock.patch.object(core.platform, "system", return_value="Darwin"), \
+                 mock.patch.object(core.subprocess, "run", side_effect=failure):
+                rc, message = core.run_privileged_helper(["write"])
+            self.assertEqual(rc, 1)
+            self.assertIn(expected, message)
+            self.assertIn("sudo python3 app.py", message)
+
+        result = subprocess.CompletedProcess(["osascript"], 1, stdout="", stderr="execution error: -1743")
+        with mock.patch.object(core, "is_privileged", return_value=False), \
+             mock.patch.object(core.platform, "system", return_value="Darwin"), \
+             mock.patch.object(core.subprocess, "run", return_value=result):
+            rc, message = core.run_privileged_helper(["write"])
+        self.assertEqual(rc, 1)
+        self.assertIn("sudo python3 app.py", message)
 
     def test_rejects_wrong_expected_total_sectors(self):
         proc = run_helper(self.write_args(expected="8193"))

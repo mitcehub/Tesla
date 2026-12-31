@@ -195,7 +195,13 @@ def _prepare_staging(kit_dir: Path):
         for name in ("install.sh", "prepare-command.sh", "README.md"):
             src = kit_dir / name
             if src.is_file():
-                shutil.copyfile(src, root / name)
+                if name in SCRIPT_FILES:
+                    # Windows 工作区可能因 autocrlf 把脚本检出为 CRLF；打包给
+                    # Linux 车机前强制规范成 LF（不能依赖 shutil.copyfile 原样复制）。
+                    data = src.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+                    (root / name).write_bytes(data)
+                else:
+                    shutil.copyfile(src, root / name)
             elif name in SCRIPT_FILES:
                 raise KitError("找不到 %s（应位于 %s）" % (name, kit_dir))
         for name in SCRIPT_FILES:

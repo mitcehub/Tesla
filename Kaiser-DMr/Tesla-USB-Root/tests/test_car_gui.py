@@ -208,6 +208,29 @@ class BundleBuildTests(unittest.TestCase):
             leftover = list((kit_dir / "dist").glob(".staging-*"))
             self.assertEqual(leftover, [])
 
+    def test_scripts_bundle_normalizes_crlf_for_windows_checkout(self):
+        with tempfile.TemporaryDirectory() as td:
+            kit_dir = make_kit_dir(td)
+            for name in ("install.sh", "prepare-command.sh"):
+                path = kit_dir / name
+                path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+            result = kit.build_scripts_bundle(kit_dir, version="9.9.9")
+            out = kit_dir / "dist" / result["name"]
+            with tarfile.open(out, "r:gz") as tf:
+                for name in ("install.sh", "prepare-command.sh"):
+                    data = tf.extractfile("tailscale-kit/" + name).read()
+                    self.assertNotIn(b"\r", data, name)
+                    self.assertIn(b"\n", data, name)
+            extracted = Path(td) / "extracted"
+            extracted.mkdir()
+            with tarfile.open(out, "r:gz") as tf:
+                tf.extractall(extracted)
+            check = subprocess.run(
+                ["sh", "-n", str(extracted / "tailscale-kit" / "install.sh")],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(check.returncode, 0, check.stderr)
+
 
 class TailscaleApiTests(unittest.TestCase):
     def setUp(self):

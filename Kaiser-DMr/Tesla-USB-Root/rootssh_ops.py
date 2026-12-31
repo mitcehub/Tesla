@@ -124,17 +124,28 @@ def _looks_changed(cur, ini) -> bool:
 
 
 def parse_ldvs(text: str) -> dict:
-    """ldvs 输出解析：每行 key=value，忽略含空白的键名与噪声行。"""
+    """ldvs 输出解析：兼容 Name,Value CSV 与旧式 key=value 输出。"""
     vals: dict = {}
     for line in text.splitlines():
         line = line.strip()
-        if not line or "=" not in line:
+        if not line:
             continue
-        key, _, value = line.partition("=")
-        key, value = key.strip(), value.strip()
-        if not key or " " in key:
+        # 新版车机的 ldvs 会先输出 Name,Value 表头；数据行以首个逗号
+        # 分隔键和值（值自身可能包含逗号、等号或空格）。旧版本仍可能
+        # 只输出 key=value，保留兼容分支。
+        if re.fullmatch(r"Name\s*,\s*Value", line, flags=re.IGNORECASE):
             continue
-        vals[key] = value
+        if "," in line:
+            key, _, value = line.partition(",")
+            key, value = key.strip(), value.strip()
+            if key and not any(ch.isspace() for ch in key) and "=" not in key:
+                vals[key] = value
+                continue
+        if "=" in line:
+            key, _, value = line.partition("=")
+            key, value = key.strip(), value.strip()
+            if key and not any(ch.isspace() for ch in key):
+                vals[key] = value
     return vals
 
 

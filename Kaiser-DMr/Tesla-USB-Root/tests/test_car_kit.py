@@ -33,9 +33,18 @@ class SyntaxTests(unittest.TestCase):
     def test_install_script_is_self_contained_and_has_expected_features(self):
         src = INSTALL.read_text(encoding="utf-8")
         for token in ("--from-dir", "--uninstall", "--skip-up", "--auth-key", "--hostname",
-                      "--tun=userspace-networking", "--ssh", "sha256sum", "start-tailscaled.sh",
-                      "status.sh", "enable-autostart.sh", "tailscale_${VERSION}_${ARCH}.tgz"):
+                      "--tun=userspace-networking", "--ssh", "sha256sum", "--statedir=\"$DIR/state\"",
+                      "start-tailscaled.sh", "status.sh", "enable-autostart.sh", "runit",
+                      "noexec", "tailscale_${VERSION}_${ARCH}.tgz"):
             self.assertIn(token, src)
+
+    def test_installer_rejects_noexec_and_keeps_runit_optional(self):
+        src = INSTALL.read_text(encoding="utf-8")
+        self.assertIn('"," opts ",") ~ /,noexec,/', src)
+        self.assertIn("跳过 noexec 目录", src)
+        self.assertIn("安装目录位于 noexec 挂载", src)
+        self.assertIn("[ -d /run/runit ]", src)
+        self.assertIn("runit ($RUNIT_DIR)", src)
 
 
 class PrepareCommandTests(unittest.TestCase):

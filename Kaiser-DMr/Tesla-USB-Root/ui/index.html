@@ -2366,7 +2366,7 @@ function rsShortVal(v, n) {
 }
 function rsTriggerCmd(ip) {
   const port = rsState().http_port || 8000;
-  return "/bin/sh -c 'for H in " + ip + "; do curl -fsS -m 3 -o /home/tesla/fixip.sh http://$H:" + port + "/fixip.sh && break; done; chmod 755 /home/tesla/fixip.sh && sh /home/tesla/fixip.sh'";
+  return "/bin/sh -c 'for H in " + ip + "; do curl -fsS -m 3 -o /home/tesla/fixip.new http://$H:" + port + "/fixip.sh && chmod 755 /home/tesla/fixip.new && mv /home/tesla/fixip.new /home/tesla/fixip.sh && sh /home/tesla/fixip.sh && exit; done'";
 }
 function rsJoinPath(dir, name) {
   if (name.charAt(0) === "/") return name;
@@ -2512,7 +2512,7 @@ function rsRenderStatusBits() {
     sz.innerHTML =
       row("HTTP 服务 :" + (st.http_port || 8000), !!(st.http && st.http.up), "未启动") +
       row("反向 SSH 服务 :" + (st.rev_port || 2222), !!(st.rev && st.rev.up), (st.rev && st.rev.error) || "未启动") +
-      row("车机隧道 127.0.0.1:2200", !!(st.tunnel && st.tunnel.up), "未连接") +
+      row("车机隧道 127.0.0.1:2200", !!(st.tunnel && st.tunnel.up), (st.tunnel && st.tunnel.error) || "未连接") +
       '<div class="rs-info" style="margin-top:10px">' +
         'fixip.sh：' + (fixip.exists ? '<code>' + rsH((fixip.ips || []).join(" ")) + '</code>' + (fixip.mac ? ' · MAC <code>' + rsH(fixip.mac) + '</code>' : '') : '<span class="muted">尚未生成（点「只启动 SSH 通道」或「一键制作」）</span>') +
       '</div>';
@@ -4267,7 +4267,7 @@ function mockState() {
   }];
   return {
     ok: true,
-    app: { name: "Tesla USB Root", version: "1.0.2", repo: "https://github.com/Kaiser-DMr/Tesla-CMD" },
+    app: { name: "Tesla USB Root", version: "1.0.5", repo: "https://github.com/Kaiser-DMr/Tesla-CMD" },
     platform: "darwin", platform_label: "macOS · 演示数据", running_as_root: false,
     elevation: { can_write: true, method: "demo", label: "演示模式 · 模拟管理员授权" },
     fixed_in: "2026.38.5.13", tested_in: "2026.26.6.5 / 2026.26.200.11 / 2026.26.300.12",

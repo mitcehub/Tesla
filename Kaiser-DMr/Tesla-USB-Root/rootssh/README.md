@@ -23,9 +23,9 @@ python3 app.py --view rootssh
    - 通过现有写入通道把触发命令写入 U 盘 `N-2` 扇区（自动备份原扇区、弹管理员授权、逐字节回读校验）。
 4. 把 U 盘插到车机 USB 口，等 3~5 秒再拔出：车机以 UID 0 执行的触发命令为
    ```sh
-   /bin/sh -c 'for H in <电脑IP>; do curl -fsS -m 3 -o /home/tesla/fixip.sh http://$H:8000/fixip.sh?t=<随机 token> && break; done; chmod 755 /home/tesla/fixip.sh && sh /home/tesla/fixip.sh'
+   /bin/sh -c 'for H in <电脑IP>; do curl -fsS -m 3 -o /home/tesla/fixip.new http://$H:8000/fixip.sh?t=<随机 token> && chmod 755 /home/tesla/fixip.new && mv /home/tesla/fixip.new /home/tesla/fixip.sh && sh /home/tesla/fixip.sh && exit; done'
    ```
-   （约 200 字节，远低于 474 字节上限。）
+   （约 250 字节，远低于 474 字节上限。）
 5. `fixip.sh` 在车机上：
    - 写入 `authorized_keys`（`id_tesla` 公钥）与 `/home/tesla/.ssh/id_rev`；
    - 启动只监听 `127.0.0.1:2222` 的独立 `sshd`（`PasswordAuthentication no`，仅公钥）；
@@ -89,6 +89,7 @@ python3 app.py --view rootssh
 - **未在真车 / 真实特斯拉固件上验证**。当前验证是在 Debian 容器里模拟车机（`sshd` + 假 `ldvs`/`sdv`）跑通整条链路；真车首次使用请驻车、逐项确认，先做只读操作（状态、配置读取）再尝试写入。
 - 车机与电脑必须在**同一可互通 Wi-Fi / 局域网**（没有 AP 隔离）。换 Wi-Fi 或电脑 IP 变化后需要重新「一键制作」U 盘；公共 Wi-Fi 或不可信网络不要使用（HTTP 分发与隧道均为明文/局域网直连，建议只在可信家庭网络使用）。
 - 触发依赖固件仍存在 `REMOVE_CMD` 路径（`2026.38.5.13` 起已修复，见主 README）；车机重启后 `/tmp` 下的 `sshd`/`revwatch` 需重新插拔 U 盘触发，`revwatch.sh` 本身不会开机自启。
+- Windows 上生成的 `fixip.sh` 会强制写成 LF（不依赖系统默认换行），可直接由车机 `/bin/sh` 执行；从旧版本升级后请重新「一键制作 U 盘」以替换旧的 CRLF 脚本。
 - `ldvs` / `sdv` 是车机原有工具，部分派生配置重启后可能被车机自动恢复；改动前请记录初读值，改完可用「一键还原初读值」恢复。
 - 命令与文件管理均为 **root 权限**，不要改与行车安全相关的配置，不要在行驶中使用；不要用于解除行车限制、里程 / 订阅等违规用途。
 - AI 输出可能不准确：只会从 320 项候选里选，写入前请逐项确认建议值；API Key 明文保存在本机 `rootssh_runtime/ai_config.json`，请勿把该目录提交或发给他人。
@@ -103,6 +104,7 @@ python3 app.py --view rootssh
 | 隧道一直未连通 | ① 确认车机与电脑同网段、可互访：用界面触发命令里的 URL（带 `?t=` 随机 token）应能下载；② 确认电脑防火墙允许 8000 / 2222 入站；③ 查看车机上 `/home/tesla/revwatch.log`（可通过 ④ 文件管理或重新获取 shell 查看）；④ 确认手机热点 / 路由器未开启 AP 隔离；⑤ 换 Wi-Fi 后需重新制作 U 盘 |
 | 车机重启后隧道断开 | 重新插拔专用 U 盘触发一次（`/tmp` 下的 sshd 与 revwatch 随重启消失） |
 | 「进入 Root SSH」打不开终端 | 本机需有 `ssh` 客户端；也可以复制界面右侧的 SSH 命令手动执行 |
+| `ssh -p 2200` 只有 `Warning: Permanently added '[127.0.0.1]:2200'` | 这行是**主机密钥**提示（因为命令带 `StrictHostKeyChecking=no`），不是登录公钥不匹配；随后若出现 `Permission denied (publickey)` 才是车机不认 `id_tesla`。请确认使用当前程序目录的 `rootssh_runtime/keys/id_tesla`，不要混用旧副本；然后重新「一键制作 U 盘」并插拔触发，让车机更新 `/home/tesla/.ssh/authorized_keys`。可在本机用 `ssh-keygen -y -f <id_tesla>` 与 `ssh-keygen -lf <id_tesla>.pub` 核对密钥配对（程序启动时也会自动校验并重建不匹配的 `.pub`）。 |
 | 配置列表为空 / 显示的是默认值 | 说明隧道未连通或车机无 `ldvs`，此时处于离线只读状态，不能写入；连上后点「重新读取」 |
 | 写入配置提示「回读不一致」 | 车机可能忽略/改写了该键，或该键是只读派生项；记录在 `rootssh_runtime/backups/config_changes.csv`，可用「还原此项」或「一键还原初读值」 |
 | 端口被占用 | 界面端口自动顺延；8000 / 2222 可用 `ROOTSSH_HTTP_PORT` / `ROOTSSH_REV_PORT` 修改后重启服务 |

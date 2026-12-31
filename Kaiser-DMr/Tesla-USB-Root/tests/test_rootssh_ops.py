@@ -70,6 +70,49 @@ class ConfigTests(OpsTestBase):
         vals = ops.parse_ldvs(text)
         self.assertEqual(vals, {"FEATURE_A": "true", "FEATURE_B": "12", "FEATURE_C": "bad key", "FEATURE_D": "[a,b]"})
 
+    def test_parse_ldvs_csv_output(self):
+        text = (
+            "Name,Value\n"
+            "ACCOUNT_availableVaults,5e5a8c21-332a-4831-94b2-dc49cc4ecbaa\n"
+            "ACCOUNT_lastDownloadStatus,5e5a8c21-332a-4831-94b2-dc49cc4ecbaa | 27/12, 04:28:49\n"
+            "FEATURE_CamViewerServiceEnabled,false\n"
+            "FEATURE_AssistantLanguages,[AmericanEnglish,ChineseMandarin]\n"
+            "BLUETOOTH_pairedDeviceInfo,AAAAAw==\n"
+        )
+        vals = ops.parse_ldvs(text)
+        self.assertEqual(vals["ACCOUNT_availableVaults"], "5e5a8c21-332a-4831-94b2-dc49cc4ecbaa")
+        self.assertEqual(vals["ACCOUNT_lastDownloadStatus"], "5e5a8c21-332a-4831-94b2-dc49cc4ecbaa | 27/12, 04:28:49")
+        self.assertEqual(vals["FEATURE_CamViewerServiceEnabled"], "false")
+        self.assertEqual(vals["FEATURE_AssistantLanguages"], "[AmericanEnglish,ChineseMandarin]")
+        self.assertEqual(vals["BLUETOOTH_pairedDeviceInfo"], "AAAAAw==")
+        self.assertNotIn("Name", vals)
+
+    def test_dump_config_matches_catalog_from_csv_live_values(self):
+        first = self._live_res(
+            "Name,Value\n"
+            "FEATURE_CamViewerServiceEnabled,true\n"
+            "FEATURE_LimitAutoJoinRssi,false\n"
+        )
+        second = self._live_res(
+            "Name,Value\n"
+            "FEATURE_CamViewerServiceEnabled,false\n"
+            "FEATURE_LimitAutoJoinRssi,true\n"
+        )
+        with mock.patch.object(rsk, "tunnel_up", return_value=True), \
+             mock.patch.object(rsk, "run_ssh", return_value=first):
+            d1 = ops.dump_config()
+        cam = next(it for it in d1["items"] if it["key"] == "FEATURE_CamViewerServiceEnabled")
+        self.assertEqual(cam["current"], "true")
+        self.assertEqual(cam["initial"], "true")
+        with mock.patch.object(rsk, "tunnel_up", return_value=True), \
+             mock.patch.object(rsk, "run_ssh", return_value=second):
+            d2 = ops.dump_config()
+        self.assertEqual(d2["changed"], 2)
+        cam2 = next(it for it in d2["items"] if it["key"] == "FEATURE_CamViewerServiceEnabled")
+        self.assertEqual(cam2["current"], "false")
+        self.assertEqual(cam2["initial"], "true")
+        self.assertTrue(cam2["changed"])
+
     def test_dump_offline_uses_defaults(self):
         with mock.patch.object(rsk, "tunnel_up", return_value=False):
             d = ops.dump_config()

@@ -168,6 +168,18 @@ fs_type_of() {
 }
 
 # 可写且不是内存文件系统（默认也拒绝 overlay；容器测试可用 TS_ALLOW_ANY_FS=1 放行）
+noexec_of() {
+	awk -v p="$1" '
+		{
+			mp=$2; opts=$4
+			if (mp == "/" || p == mp || index(p, mp "/") == 1) {
+				if (length(mp) >= length(best)) { best=mp; noexec=(("," opts ",") ~ /,noexec,/) }
+			}
+		}
+		END { print noexec ? "1" : "0" }
+	' /proc/mounts 2>/dev/null
+}
+
 is_usable_dir() {
 	_d="$1"
 	mkdir -p "$_d" 2>/dev/null || return 1
@@ -187,6 +199,10 @@ is_usable_dir() {
 pick_install_dir() {
 	if [ -n "$INSTALL_DIR" ]; then
 		if is_usable_dir "$INSTALL_DIR"; then
+			if [ "$(noexec_of "$INSTALL_DIR")" = "1" ]; then
+				die "安装目录位于 noexec 挂载：$INSTALL_DIR
+      请换一个 exec 可写持久目录，或按 README 的 noexec 步骤先 bind/remount 到可执行路径"
+			fi
 			return 0
 		fi
 		die "指定的目录不可用（不可写，或位于 tmpfs / overlay 等非持久文件系统）：$INSTALL_DIR
@@ -194,6 +210,10 @@ pick_install_dir() {
 	fi
 	for _c in $CANDIDATE_DIRS; do
 		if is_usable_dir "$_c"; then
+			if [ "$(noexec_of "$_c")" = "1" ]; then
+				warn "跳过 noexec 目录：$_c"
+				continue
+			fi
 			INSTALL_DIR="$_c"
 			return 0
 		fi
@@ -234,6 +254,9 @@ detect_arch() {
 install_binaries() {
 	mkdir -p "$INSTALL_DIR/bin" "$INSTALL_DIR/tmp" "$INSTALL_DIR/state" "$INSTALL_DIR/run" "$INSTALL_DIR/log" 2>/dev/null \
 		|| die "无法创建安装目录结构：$INSTALL_DIR"
+	if [ -d "$INSTALL_DIR" ] && [ "$(noexec_of "$INSTALL_DIR")" = "1" ]; then
+		die "安装目录位于 noexec 挂载：$INSTALL_DIR"
+	fi
 
 	if [ "$FORCE" != "1" ] && [ -x "$INSTALL_DIR/bin/tailscale" ] && [ -x "$INSTALL_DIR/bin/tailscaled" ]; then
 		_existing=$("$INSTALL_DIR/bin/tailscale" version 2>/dev/null | head -n 1 | tr -d '\r')
@@ -350,7 +373,7 @@ if [ "$FOREGROUND" != "1" ]; then
 	rm -f "$SOCK" "$PIDF" 2>/dev/null
 fi
 
-set -- --state="$STATE" --socket="$SOCK" --port="${TS_PORT:-41641}"
+set -- --state="$STATE" --statedir="$DIR/state" --socket="$SOCK" --port="${TS_PORT:-41641}"
 if [ "${TS_MODE:-userspace}" = "userspace" ]; then
 	set -- "$@" --tun=userspace-networking
 	if [ -n "${TS_PROXY_PORT:-}" ] && [ "${TS_PROXY_PORT:-0}" != "0" ]; then
@@ -515,10 +538,31 @@ if [ -z "$METHOD" ] && [ -d /etc/local.d ] && ( : > /etc/local.d/.tskit_write_te
 		&& METHOD="openrc local.d"
 fi
 
+# 5) runit：只有运行目录可写且存在可用服务目录时才接入；只读 rootfs 不尝试伪造
+if [ -z "$METHOD" ] && [ -d /run/runit ] && [ -d /service ] && [ -w /service ] && command -v sv >/dev/null 2>&1; then
+	RUNIT_SERVICE="tailscale-kit"
+	RUNIT_DIR="/service/$RUNIT_SERVICE"
+	if mkdir -p "$RUNIT_DIR" 2>/dev/null; then
+		cat > "$RUNIT_DIR/run" <<RUNEOF
+#!/bin/sh
+exec sh $START --foreground
+RUNEOF
+		chmod 0755 "$RUNIT_DIR/run" 2>/dev/null
+		if command -v sv >/dev/null 2>&1 && sv up "$RUNIT_SERVICE" 2>/dev/null; then
+			METHOD="runit ($RUNIT_DIR)"
+		fi
+	fi
+fi
+
 if [ -z "$METHOD" ]; then
 	echo "none" > "$DIR/autostart.method" 2>/dev/null
-	echo "[ts-kit] 未找到可用的开机自启机制（无 systemd / 可写 rc.local / cron / local.d）。" >&2
-	echo "[ts-kit] 当前这次启动仍然可用；需要开机自启时，请用你现有的持久化手段在启动后执行：" >&2
+	echo "[ts-kit] 未找到可用的开机自启机制（无 systemd / 可写 rc.local / cron / local.d / 可写 runit）。" >&2
+	if [ -d /run/runit ] || [ -d /etc/sv ]; then
+		echo "[ts-kit] 检测到 runit 但运行目录不可写（只读 rootfs）；本次启动可用，重启后需" >&2
+		echo "[ts-kit] 由持久化触发脚本或现有 root shell 执行：" >&2
+	else
+		echo "[ts-kit] 当前这次启动仍然可用；需要开机自启时，请用你现有的持久化手段在启动后执行：" >&2
+	fi
 	echo "[ts-kit]   sh $START" >&2
 	exit 2
 fi
@@ -561,6 +605,8 @@ do_uninstall() {
 	fi
 	# local.d
 	rm -f /etc/local.d/tailscale-kit.start 2>/dev/null
+	# runit
+	rm -rf /service/tailscale-kit 2>/dev/null
 
 	rm -rf "$INSTALL_DIR" 2>/dev/null || die "删除 $INSTALL_DIR 失败"
 	say "已卸载 tailscale-kit。别忘了在 Tailscale 管理后台删除这台设备（如果仍然存在）。"
