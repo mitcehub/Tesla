@@ -152,6 +152,11 @@
 | 固件偏移依赖（INFOZ 补丁集、CarPlay、AllPlay、iOS 补丁） | 不变 | **偏移失效**，必须按新构建重新适配 | 7 个 INFOZ 补丁与 `carplay-qca-tesla`/`allplay-tesla` 绑定 `2026.26.200.11`；iOS 补丁绑定 App 4.63.5 / Hermes v96 |
 | OTA 屏蔽开关（`tesla-infoz-ota-hide`、`allplay-tesla`） | 随服务重启恢复生效 | 只能拦截安装弹窗与 `PROC_ICE_X_REBOOT` / `Rboot` 重启任务，**后台仍可能收到更新、已有预约不取消** | 两项目 README；屏蔽 OTA 可能影响车辆安全更新 |
 
+11. **放行 OTA、只保 SSH 与「将来还能再 root」的实操配置**：不靠屏蔽升级，而靠持久分区 + 双触发链。
+    - **SSH 存活**：`tesla-rootssh` 的 `fixip.sh` / `revwatch.sh` / `.ssh/` 均落 `/home/tesla`（`/home` 分区跨重启保留）；把 `sh /home/tesla/fixip.sh` 挂进开机路径（`a.sh` 写 `/etc/rc.local` 与 `/etc/sv/tcmd/run` → `/home/tesla/tcmd.sh`），`revwatch.sh` 为 `while true` 守护并已迁出 udevd 200 MiB cgroup。`Tesla-USB-Root/car/` 建议用 `TS_DIR=/home/tesla/tailscale-kit` 把 Tailscale 装进 `/home`，避免默认 `/var/lib/tailscale-kit` 被 OTA 清理；自启结果看 `autostart.method`。OTA 必然重启并清 `/tmp`，因此目标是「升级后能自动或手动拉回 SSH」，而非会话不断。
+    - **再 root 保底**：同时备两条触发链 —— 200.x 的 `REMOVE_CMD` U 盘（只写末 512 字节，不动 U 盘数据）与 300.12 的 LVM 整盘镜像（≥128 MiB 专用盘，启动自动触发，AMD/Atom 双 blob + ESP32-S3 gadget，`--inspect` 可查 `ran` / `has_agent`）。`2026.38.5.13` 已修 `REMOVE_CMD` 执行路径，升级到该版本后须改走 LVM 链或跟进上游新链。
+    - **OTA 前后核对**：升级前备份 `/home/tesla/.ssh`、`fixip.sh`、`revwatch.sh`、`.trs_state.json`、`/home/tesla/car-menu`，并确认已替换仓库自带的公开测试私钥；升级后查 `ss -lnt | grep ':2222 '`、`cat /home/tesla/revwatch.log`、`autostart.method`，必要时手动 `sh /home/tesla/fixip.sh` 或重跑 `enable-autostart.sh`，再用 `restore.py` 按 `.trs_state.json` 重放补丁，并跑 `status.sh` 确认车机侧组件状态。
+
 ---
 
 ## 4. 来源查询与批量同步（作者 / 子项目结构）
